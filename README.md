@@ -9,7 +9,7 @@ A desktop music experience built with C++ and Qt Quick, featuring artwork-driven
 [![Release](https://img.shields.io/github/v/release/Paraelio/music-player?style=flat-square)](https://github.com/Paraelio/music-player/releases/latest)
 ![Linux](https://img.shields.io/badge/platform-Linux-555?style=flat-square)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-555?style=flat-square)
-![Qt](https://img.shields.io/badge/Qt-6.7%2B-555?style=flat-square)
+![Qt build minimum](https://img.shields.io/badge/Qt%20build-6.7%2B-555?style=flat-square)
 
 [Download](https://github.com/Paraelio/music-player/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Development](#development)
 
@@ -21,7 +21,7 @@ A desktop music experience built with C++ and Qt Quick, featuring artwork-driven
 
 Paraelio Music brings YouTube Music to the Linux desktop through a native Qt Quick interface. The interface combines circular album artwork, radial playback progress, a blurred backdrop and colors derived from the current track.
 
-The application separates the graphical interface from playback and account management through Muse Backend, a dedicated service responsible for music playback, authentication, library access and session persistence.
+The application separates the graphical interface from playback and account management through Paraelio Backend, a dedicated service responsible for music playback, authentication, library access and session persistence.
 
 ## Features
 
@@ -124,13 +124,13 @@ do not uninstall first.
 
 ```mermaid
 flowchart TD
-    UI[Paraelio Music · C++ / Qt Quick] <-->|Unix socket IPC| Backend[Muse Backend]
+    UI[Paraelio Music · C++ / Qt Quick] <-->|Unix socket IPC| Backend[Paraelio Backend]
     Backend --> Music[YouTube Music]
     Backend --> MPV[libmpv]
     Backend --> State[Account and session state]
 ```
 
-Paraelio Music is the presentation layer. Muse Backend handles playback, authentication, library operations and persistent sessions. The two processes communicate over a local Unix socket.
+Paraelio Music is the presentation layer. Paraelio Backend handles playback, authentication, library operations and persistent sessions. The two processes communicate over a local Unix socket.
 
 The packaged player automatically starts its bundled backend when necessary, reconnects when the selected socket becomes available and leaves an independently running backend untouched when the window closes.
 
@@ -140,7 +140,7 @@ The backend repository is currently private. Release archives include the execut
 
 ### Build from source
 
-Requirements: CMake 3.21+, a C++17 compiler, Qt 6.7+ with Qt Network and the `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`, `QtQuick.Effects` and `QtQuick.Shapes` modules.
+Requirements: CMake 3.21+, a C++17 compiler, libarchive development files, Qt 6.7+ with Qt Network and the `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`, `QtQuick.Effects` and `QtQuick.Shapes` modules.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -157,12 +157,14 @@ packaged validation and the release checklist.
 ## Documentation
 
 - [Testing guide](docs/TESTING.md) — local tests and release validation.
+- [Migration guide](docs/MIGRATION.md) — upgrades and legacy installations.
+- [Troubleshooting](docs/TROUBLESHOOTING.md) — launch, dependencies, backend and account diagnostics.
 - [Technical reference](docs/REFERENCE.md) — installation, packaging, runtime configuration and release workflows.
 - [Changelog](CHANGELOG.md) — user-visible changes.
 - [Releases](https://github.com/Paraelio/music-player/releases) — downloadable builds.
 
 ## Acknowledgments
 
-The project uses Qt Quick and Muse Backend with libmpv for playback.
+The project uses Qt Quick and Paraelio Backend with libmpv for playback.
 
 Paraelio Music is an independent project and is not affiliated with YouTube or Google.
