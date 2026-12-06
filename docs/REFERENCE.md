@@ -186,6 +186,8 @@ reconnects when the selected socket becomes available.
 **Enter** to play it, and **Delete** to remove it.
 - **←/→** move between the main playback controls when they have focus.
 - **F11** toggles fullscreen. Pass `--fullscreen` to start in fullscreen.
+The header also provides minimize, maximize or restore, and close controls,
+including while the window is fullscreen.
 Playing a track from search, library, or history replaces the current queue.
 Use **Adicionar à fila** to append tracks and keep the current playback. In the
 queue, play and remove operations use occurrence IDs so duplicate tracks can be

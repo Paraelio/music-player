@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- The main header now provides minimize, maximize or restore and close controls
+  alongside the fullscreen toggle. The controls show tooltips, expose accessible
+  names, support keyboard activation and remain usable at the minimum window
+  width.
+
 ### Removed
 
 - Remove the optional Google Desktop OAuth connection and its YouTube Data

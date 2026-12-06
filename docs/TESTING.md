@@ -78,6 +78,7 @@ The CMake configuration registers these suites:
 | `discovery` | Backend discovery |
 | `runtime_recovery` | Backend runtime recovery |
 | `account` | YouTube Music account handling |
+| `main_header` | Main window header layout and controls |
 | `playlist` | Playlist management |
 | `preferences` | Playback preferences |
 | `lyrics` | Lyrics |

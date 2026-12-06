@@ -199,83 +199,18 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        Item {
-            id: header
+        MainHeader {
             Layout.fillWidth: true
-            Layout.preferredHeight: 70
-
-            RowLayout {
-                anchors.left: parent.left
-                anchors.leftMargin: window.width < 700 ? 17 : 28
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 9
-
-                Glyph {
-                    name: "now"
-                    color: Theme.color("foreground", "#ccd6ef")
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 26
-                }
-
-                Text {
-                    visible: window.width >= 700
-                    text: "Paraelio Music"
-                    color: Theme.color("foreground", "#f5f6ff")
-                    font.pixelSize: 18
-                    font.weight: Font.DemiBold
-                }
+            section: window.player.section
+            accent: window.accent
+            fullScreen: window.fullScreen
+            onSectionRequested: (section) => {
+                if (section === "downloads")
+                    downloadsDialog.open()
+                else
+                    window.switchSection(section)
             }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: navigation.implicitWidth + 12
-                height: navigation.implicitHeight + 10
-                radius: height / 2
-                color: Theme.color("surface", "#a4141421")
-                border.color: Theme.color("foreground", "#26ffffff")
-
-                RowLayout {
-                    id: navigation
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Repeater {
-                        model: [
-                            {key: "now", label: qsTr("Player")},
-                            {key: "home", label: qsTr("Início")},
-                            {key: "search", label: qsTr("Buscar")},
-                            {key: "library", label: qsTr("Biblioteca")},
-                            {key: "history", label: qsTr("Histórico")},
-                            {key: "downloads", label: qsTr("Downloads")}
-                        ]
-
-                        ActionButton {
-                            required property var modelData
-                            diameter: 35
-                            symbol: modelData.key
-                            text: modelData.label
-                            showLabel: window.width >= 860
-                            selected: window.player.section === modelData.key
-                            accent: window.accent
-                            onClicked: {
-                                if (modelData.key === "downloads")
-                                    downloadsDialog.open()
-                                else
-                                    window.switchSection(modelData.key)
-                            }
-                        }
-                    }
-                }
-            }
-
-            ActionButton {
-                anchors.right: parent.right
-                anchors.rightMargin: window.width < 700 ? 17 : 28
-                anchors.verticalCenter: parent.verticalCenter
-                symbol: window.fullScreen ? "restore" : "fullscreen"
-                text: window.fullScreen ? qsTr("Sair da tela cheia (F11)") : qsTr("Tela cheia (F11)")
-                onClicked: window.toggleFullscreen()
-            }
+            onFullscreenRequested: window.toggleFullscreen()
         }
 
         Item {

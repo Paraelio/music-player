@@ -26,6 +26,8 @@ Item {
         heart: "M12 20s-9-5-9-11a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 6-9 11-9 11Z",
         fullscreen: "M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5",
         restore: "M4 9h5V4 M20 9h-5V4 M4 15h5v5 M20 15h-5v5",
+        minimize: "M5 18h14",
+        maximize: "M5 5h14v14H5z",
         close: "M6 6l12 12 M18 6L6 18",
         add: "M12 5v14 M5 12h14",
         back: "M14 5l-7 7 7 7",

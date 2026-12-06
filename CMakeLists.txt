@@ -44,6 +44,7 @@ qt_add_qml_module(paraelio
         src/UpdateController.cpp src/UpdateController.h
     QML_FILES
         qml/Main.qml
+        qml/MainHeader.qml
         qml/Theme.qml
         qml/Stage.qml
         qml/LyricsPanel.qml
@@ -154,6 +155,17 @@ if(BUILD_TESTING)
     target_link_libraries(account_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME account COMMAND account_test)
     set_tests_properties(account PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(main_header_test tests/MainHeaderTest.cpp)
+    qt_add_qml_module(main_header_test
+        URI MainHeaderTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/MainHeaderTestUi"
+        QML_FILES qml/MainHeader.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/MainHeaderWindow.qml
+    )
+    target_compile_features(main_header_test PRIVATE cxx_std_17)
+    target_link_libraries(main_header_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME main_header COMMAND main_header_test)
+    set_tests_properties(main_header PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
     qt_add_executable(browser_catalog_test
         tests/BrowserCatalogTest.cpp
