@@ -40,73 +40,88 @@ The application separates the graphical interface from playback and account mana
 <img src="assets/queue.png" alt="Playback queue">
 <img src="assets/search.png" alt="Music search">
 
+## Installation
+
+### Runtime requirements
+
+- Linux x86_64 for the distributed archive.
+- Qt runtime at least as recent as the version used to build the archive
+  (Qt 6.8.3 for v1.6.2), including Qt Network, Quick, Quick Controls, Layouts,
+  Effects, Shapes and the appropriate Wayland or X11 platform plugin.
+- System libarchive, `libmpv.so.2`, a shell, GNU coreutils and `tar`.
+  Uninstallation also uses `flock` (util-linux).
+
+Archive installation and removal were tested on Arch Linux x86_64 with
+Qt 6.12.0 and mpv 0.42.0. Other distributions are not confirmed by these
+tests; interactive Wayland and X11 launcher checks remain pending.
+
+### Download and install
+
+1. Download the Linux x86_64 `.tar.gz` archive and its matching `.sha256`
+   file from [GitHub Releases](https://github.com/Paraelio/music-player/releases/latest).
+2. Open a terminal in the download directory. Verify the checksum, then
+   extract and install the archive. For example, for v1.6.2:
+
+   ```sh
+   archive=paraelio-1.6.2-linux-x86_64.tar.gz
+   sha256sum -c "$archive.sha256" &&
+     tar -xzf "$archive" &&
+     ./paraelio-linux/install.sh
+   ```
+
+   Replace the version in the filename with the one you downloaded. If the
+   checksum fails, do not extract or install the archive. Run the installer
+   as your regular user, without `sudo`.
+3. Open **Paraelio Music** from your application menu. The installer includes
+   the backend and registers the desktop launcher.
+
 ## Getting started
 
-### Download
+### Sign in
 
-Paraelio Music is the new name of Paraelio. Existing Paraelio 1.5.3
-installations cannot discover this release through the in-app updater because
-the project moved to `Paraelio/music-player`. Upgrade in place without
-uninstalling:
+1. Open the account dialog using **Sign in** (`Entrar`) or **Account** (`Conta`).
+2. Select an installed, supported browser and click **Open YouTube Music**
+   (`Abrir YouTube Music`).
+3. Sign in to YouTube Music in that browser.
+4. Return to Paraelio Music and click **Find accounts** (`Buscar contas`).
+5. Select your account and click **Confirm account** (`Confirmar conta`).
 
-```sh
-tar -xzf <archive>
-./paraelio-linux/install.sh --update
-```
+No separate OAuth client configuration is required for this flow. The dialog
+detects installed browsers and pre-selects the supported desktop default
+when available. Supported Flatpak browsers are launched through Flatpak.
 
-The installer replaces the managed installation, preserves account, session,
-history, download and appearance data, and restores the previous version if the
-new build fails its startup check. Versions from 1.6.0 onward can also update
-from **Preferences → Check for updates**.
+### Play music
 
-Paraelio Music was previously named Paraelio, which in turn replaced QuickMusic.
-QuickMusic installations must still be uninstalled with their original installer
-before installing Paraelio Music.
+Browse your recommendations on the home screen or press `Ctrl+F` to search
+for a track. Select a track to start playback, or add it to the queue.
 
-Download the Linux x86_64 archive and its checksum from [GitHub Releases](https://github.com/Paraelio/music-player/releases/latest).
-
-Extract the archive and run the included installer as your regular user. Replace `<archive>` with the downloaded filename.
-
-```sh
-tar -xzf <archive>
-./paraelio-linux/install.sh
-```
-
-Open **Paraelio Music** from your application menu. The installer includes the backend and registers the desktop launcher.
-
-### Account setup
-
-If account setup is required, run the bundled backend before opening the player:
+For manual account setup, the bundled backend also exposes a CLI:
 
 ```sh
 "${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
 ```
 
-You can also connect an account from Paraelio Music's account dialog. It lists the
-browsers supported by the running backend, marks the ones detected on this
-system, and pre-selects the desktop's default browser. Flatpak browsers are
-launched with `flatpak run`. Sign in to YouTube Music in the browser, then
-return to Paraelio Music and search for the account.
+## Updates and uninstallation
 
-### Runtime requirements
+- **Paraelio Music 1.6.0 and later:** use **Preferences → Check for updates**.
+- **Paraelio 1.5.3:** the old updater cannot discover releases after the
+  repository transfer. Verify and extract the new release as described above,
+  then run `./paraelio-linux/install.sh --update` instead of the fresh installer.
+- **QuickMusic:** uninstall using its original installer before installing
+  Paraelio Music.
 
-- Linux x86_64 for the distributed archive.
-- Qt runtime at least as recent as the version used to build the archive, including the required QML modules and the appropriate Wayland or X11 platform plugin.
-- `libmpv.so.2`, a shell and GNU coreutils.
+The managed update preserves account, session, history, download and
+appearance data and restores the previous version if its startup check fails.
+For an existing managed installation, use `--update` rather than uninstalling
+first.
 
-Archive installation and removal were tested on Arch Linux x86_64 with Qt 6.12.0 and mpv 0.42.0. Interactive Wayland and X11 launcher checks remain pending in the supplied documentation.
-
-### Uninstall
-
-Close Paraelio Music and run:
+To uninstall, close Paraelio Music and run:
 
 ```sh
 "${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/install.sh" --uninstall
 ```
 
-Account settings, sessions, history, downloads and cache are preserved. Use
-`install.sh --update` from a newer archive to upgrade an existing installation;
-do not uninstall first.
+Account settings, sessions, history, downloads and cache are preserved.
 
 ## Keyboard shortcuts
 
