@@ -1,34 +1,36 @@
 # Paraelio Music
 Paraelio Music is a Linux desktop player for YouTube Music. Browse personalized
 recommendations, search for tracks and collections, and manage the playback
-queue. `muse-backend` handles playback, authentication, library access, and
+queue. Paraelio Backend (`muse-backend`) handles playback, authentication, library access, and
 session persistence.
 The Qt Quick interface features circular artwork, a blurred backdrop,
 artwork-derived accents, and a compact control bar.
 The radial markers show track progress.
 ## Install from a release archive
-Extract the Linux x86_64 archive and run its included installer as your
-regular user. Use the filename of your download in the first command.
+Download the Linux x86_64 archive and its matching checksum from
+[GitHub Releases](https://github.com/Paraelio/music-player/releases/latest).
+In the download directory, verify the checksum and run the installer as your
+regular user. Replace the example version with the downloaded version.
 ```sh
-tar -xzf paraelio-0.1.0-linux-x86_64.tar.gz
-./paraelio-linux/install.sh
+archive=paraelio-1.6.2-linux-x86_64.tar.gz
+sha256sum -c "$archive.sha256" &&
+  tar -xzf "$archive" &&
+  ./paraelio-linux/install.sh
 ```
 Open **Paraelio Music** from the application menu. The installer registers the
 launcher and its icon and copies Paraelio Music, the bundled backend, and its
 license into `paraelio-installation/` under your XDG data directory. It
 uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
 default. The extracted archive can be removed after installation.
-If you need to set up an account, run the packaged backend's `setup` command
-before opening Paraelio Music.
+Use the [account dialog](#account-and-browser-discovery) for normal sign-in.
+The packaged backend also provides a CLI setup alternative:
 ```sh
-"$HOME/.local/share/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
+"${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
 ```
 To uninstall, close Paraelio Music and run the installed copy of the installer.
 ```sh
-"$HOME/.local/share/paraelio-installation/install.sh" --uninstall
+"${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/install.sh" --uninstall
 ```
-If your desktop session sets `XDG_DATA_HOME`, use that directory in place of
-`$HOME/.local/share` in these commands.
 
 To upgrade an existing installation in place, extract the newer archive and run
 `./paraelio-linux/install.sh --update`. Do not uninstall first. The updater
@@ -39,17 +41,28 @@ cannot discover releases after the repository transfer to
 recovery. Accounts, settings, history, downloads and cache are preserved.
 
 Removal preserves account settings, sessions, history, downloads and cache.
-The installer needs a shell and GNU coreutils. Install a Qt runtime at least
+See [Migration and updates](MIGRATION.md) for version-specific instructions.
+
+## Runtime requirements
+
+The installer needs a shell and GNU coreutils, and extraction uses `tar`.
+Uninstallation also requires `flock` (util-linux). Install a Qt runtime at least
 as recent as the Qt version used to build the archive, with the QML modules
 listed under [Build](#build) and the Qt platform plugin for your Wayland or
-X11 session. The bundled backend needs the system `libmpv.so.2` library.
-Install these dependencies using your distribution's packages.
+X11 session. The release workflow uses Qt 6.8.3; Qt 6.7 is the source build minimum,
+not a guarantee that release binaries run on Qt 6.7. The frontend/updater
+uses libarchive, and the bundled backend needs system `libmpv.so.2`.
+Install these dependencies using your distribution's packages. Package
+names and Qt versions vary between distributions; check the available version
+and QML modules before installing. See [Troubleshooting](TROUBLESHOOTING.md).
 The archive install and removal were tested on Arch Linux x86_64 with Qt
 6.12.0 and mpv 0.42.0. Launcher discovery and icon lookup were checked with
 GIO and GTK. Interactive Wayland and X11 menu launch and close checks are
-pending.
+pending. Other distributions have not been confirmed by these tests.
+
 ## Build
-Install CMake 3.21 or newer, a C++17 compiler, and Qt 6.7 or newer with Qt
+Install CMake 3.21 or newer, a C++17 compiler, libarchive development
+files (for example, `libarchive-dev` on Debian/Ubuntu), and Qt 6.7 or newer with Qt
 Network and the `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`,
 `QtQuick.Effects`, and `QtQuick.Shapes` QML modules.
 ```sh
@@ -67,7 +80,7 @@ ctest --test-dir build/tests --output-on-failure
 ## Package for Linux
 Packaging expects `dist/muse-backend` and `LICENSE` in the directory passed
 as `MUSE_BACKEND_DIR`. To build the backend from source, follow the
-[standalone build instructions](https\://github.com/Caetanoag/muse-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
+[standalone build instructions](https://github.com/Caetanoag/muse-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
 in the private `Caetanoag/muse-backend` repository. The commands below assume
 the backend is checked out at `../muse-backend`. Set `MUSE_BACKEND_DIR` to its
 absolute path if you use a different location.
@@ -82,19 +95,18 @@ The archive contains a relocatable directory. Keep `paraelio-runtime/` beside
 `paraelio` after extracting or moving it. That runtime directory contains the
 backend executable and its license.
 The target system needs the Qt runtime modules listed under [Build](#build)
-and the system `libmpv` shared library. Build both executables for the target
+and the system libarchive and `libmpv` shared libraries. Build both executables for the target
 architecture and a compatible Linux distribution.
-From the checkout, extract the archive and launch Paraelio Music. Run `setup`
-first if you need to sign in. The backend uses its usual XDG locations for
+From the checkout, extract the archive and launch Paraelio Music. Use the
+account dialog to sign in. The backend uses its usual XDG locations for
 account and session files.
 ```sh
 tar -xzf build/paraelio-linux.tar.gz
-./paraelio-linux/bin/paraelio-runtime/muse-backend setup
 ./paraelio-linux/bin/paraelio
 ```
 ## Automated releases
-The [release workflow](.github/workflows/release.yml) builds on an Ubuntu
-24.04 x86_64 runner with Qt 6.8.3. It resolves the Muse Backend checkout from
+The [release workflow](../.github/workflows/release.yml) builds on an Ubuntu
+24.04 x86_64 runner with Qt 6.8.3. It resolves the Paraelio Backend checkout from
 its `main` once at build time. The archive records both source commits and
 versions in `paraelio-linux/build-info.json`. The target system provides
 Qt and `libmpv` as described under [Package for Linux](#package-for-linux).
@@ -113,9 +125,10 @@ their original assets.
 Download both release assets into the same directory, then verify and
 extract the archive. Substitute the published version if it differs.
 ```sh
-sha256sum --check paraelio-0.1.0-linux-x86_64.tar.gz.sha256
-tar -xzf paraelio-0.1.0-linux-x86_64.tar.gz
-cat paraelio-linux/build-info.json
+archive=paraelio-1.6.2-linux-x86_64.tar.gz
+sha256sum -c "$archive.sha256" &&
+  tar -xzf "$archive" &&
+  cat paraelio-linux/build-info.json
 ```
 ## Install on Linux
 After compiling the package build, choose one of these installers and run it
@@ -197,6 +210,6 @@ track to play it or a supported collection to browse it. Choose
 **Iniciar rádio** on a track or in the player to replace the queue with radio
 tracks. A failed or empty radio lookup leaves playback and the queue in place.
 These actions require a backend with the `home` and `radio` IPC commands.
-See the [changelog](CHANGELOG.md) for user-visible changes and the
-[backend IPC reference](https\://github.com/Caetanoag/muse-backend/blob/main/API.md)
+See the [changelog](../CHANGELOG.md) for user-visible changes and the
+[backend IPC reference](https://github.com/Caetanoag/muse-backend/blob/main/API.md)
 for the protocol used by Paraelio Music.
