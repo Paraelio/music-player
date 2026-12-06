@@ -77,7 +77,23 @@ tests; interactive Wayland and X11 launcher checks remain pending.
 
 ## Getting started
 
+<<<<<<< Updated upstream
 ### Sign in
+=======
+### Quick install (recommended)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Paraelio/music-player/main/install.sh | sh
+```
+
+The installer downloads the latest stable release, verifies its SHA-256
+checksum and installs Paraelio Music without sudo.
+
+You can review the [installer source](install.sh) before running it.
+
+
+### Download
+>>>>>>> Stashed changes
 
 1. Open the account dialog using **Sign in** (`Entrar`) or **Account** (`Conta`).
 2. Select an installed, supported browser and click **Open YouTube Music**
