@@ -9,6 +9,42 @@
   names, support keyboard activation and remain usable at the minimum window
   width.
 
+### Removed
+
+- Remove the optional Google Desktop OAuth connection and its YouTube Data
+  API playlist browser from the account dialog. Playlists remain available
+  through the authenticated YouTube Music library, and no Google Cloud
+  configuration is required.
+
+## [1.6.1]
+
+This release updates the interface to call the playback service **Paraelio
+Backend**, while preserving the existing runtime contract.
+
+### Changed
+
+- The lyrics, downloads, Google connection and playback status messages now
+  label the service as **Paraelio Backend** instead of **Muse Backend**.
+- User-facing diagnostics for startup failures, playback recovery, backend
+  extraction and updates now refer to `paraelio-backend`.
+- The runtime recovery test asserts the updated diagnostic text.
+
+### Compatibility
+
+- The bundled service remains `paraelio-runtime/muse-backend`, its socket
+  remains `muse-backend.sock` (or
+  `$XDG_CONFIG_HOME/muse-backend/muse-backend.sock`), and build metadata keeps
+  the `muse_backend` key. `MUSE_BACKEND_DIR` and the package layout are
+  unchanged.
+- There are no protocol, storage-format or configuration changes. Existing
+  accounts, sessions, downloads, playlists, cache and preferences are
+  preserved.
+
+### Validation
+
+- Built the test configuration with
+  `cmake --build build/tests --parallel 2`.
+- Ran `ctest --test-dir build/tests --output-on-failure`: 11/11 tests passed.
 ## [1.6.0]
 
 Paraelio Music is the new name of Paraelio. This release changes the

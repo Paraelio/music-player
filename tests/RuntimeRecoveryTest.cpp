@@ -296,7 +296,7 @@ private slots:
         PlayerController player(path, {});
         player.start();
         QTRY_VERIFY(player.retryRequired());
-        QVERIFY(player.connectionError().contains("muse-backend"));
+        QVERIFY(player.connectionError().contains("paraelio-backend"));
         QVERIFY(!player.connected());
         backend.handle = {};
         player.retryConnection();

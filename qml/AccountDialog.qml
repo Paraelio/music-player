@@ -8,7 +8,6 @@ Dialog {
 
     required property AccountController account
     required property color accent
-    signal googleRequested()
     property bool selecting: false
     property bool confirmingLogout: false
     property bool browserTouched: false
@@ -229,15 +228,6 @@ Dialog {
             color: Theme.color("muted", "#bfc8dc")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
-        }
-
-        ActionButton {
-            visible: !dialog.confirmingLogout
-            enabled: !dialog.writing
-            text: qsTr("Playlists do YouTube · Google")
-            showLabel: true
-            accent: dialog.accent
-            onClicked: dialog.googleRequested()
         }
 
         RowLayout {

@@ -1,7 +1,7 @@
 # Testing
 
 Run these commands from the repository root before merging a change or
-publishing a release. The local suites do not require Google credentials,
+publishing a release. The local suites do not require YouTube credentials,
 a live Muse Backend service, or a GitHub token.
 
 ## Requirements
@@ -83,7 +83,6 @@ The CMake configuration registers these suites:
 | `preferences` | Playback preferences |
 | `lyrics` | Lyrics |
 | `downloads` | Offline downloads |
-| `google` | Google connection |
 | `updaters` | Update discovery and download |
 | `appearance` | Appearance settings |
 

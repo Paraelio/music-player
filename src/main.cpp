@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("paraelio")));
 
     QCommandLineParser parser;
-    parser.setApplicationDescription("Paraelio Music, a Qt music player for muse-backend");
+    parser.setApplicationDescription("Paraelio Music, a Qt music player for paraelio-backend");
     parser.addHelpOption();
     parser.addVersionOption();
     const QCommandLineOption socketOption("socket", "Connect to a specific Unix socket.", "path",
@@ -99,7 +99,7 @@ int main(int argc, char *argv[])
         const auto outcome = parser.value(resultOption);
         QTimer::singleShot(0, &controller, [&controller, outcome] {
             emit controller.notice(outcome == "success" ? QObject::tr("O Paraelio Music foi atualizado.")
-                : outcome == "rollback-cache" ? QObject::tr("O cache do muse-backend está indisponível ou sem espaço. "
+                : outcome == "rollback-cache" ? QObject::tr("O cache do paraelio-backend está indisponível ou sem espaço. "
                                                              "A versão anterior foi restaurada.")
                 : outcome == "rollback" ? QObject::tr("A atualização falhou. A versão anterior foi restaurada.")
                 : QObject::tr("Não foi possível instalar a atualização."));

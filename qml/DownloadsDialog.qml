@@ -113,9 +113,9 @@ Dialog {
                 if (dialog.downloads.error)
                     return dialog.downloads.error
                 switch (dialog.downloads.state) {
-                case "unsupported": return qsTr("Atualize o Muse Backend para usar downloads.")
+                case "unsupported": return qsTr("Atualize o Paraelio Backend para usar downloads.")
                 case "loading": return qsTr("Carregando downloads…")
-                case "disconnected": return qsTr("Aguardando o Muse Backend.")
+                case "disconnected": return qsTr("Aguardando o Paraelio Backend.")
                 }
                 return ""
             }

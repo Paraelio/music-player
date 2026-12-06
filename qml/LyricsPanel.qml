@@ -16,7 +16,7 @@ FocusScope {
         case "loading": return qsTr("Carregando letra…")
         case "instrumental": return qsTr("Faixa instrumental")
         case "unavailable": return qsTr("Letra indisponível para esta faixa")
-        case "unsupported": return qsTr("Atualize o Muse Backend para ver letras")
+        case "unsupported": return qsTr("Atualize o Paraelio Backend para ver letras")
         case "error": return qsTr("Não foi possível carregar a letra")
         default: return qsTr("Nenhuma faixa tocando")
         }

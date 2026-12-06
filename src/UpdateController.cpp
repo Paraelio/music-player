@@ -46,7 +46,7 @@ UpdateController::UpdateController(UpdateEligibility eligibility, QNetworkAccess
         if (code == 0 && status == QProcess::NormalExit)
             setState("ready");
         else if (code == BackendExtractionError && status == QProcess::NormalExit)
-            fail(tr("O cache para extrair o muse-backend está indisponível ou sem espaço."));
+            fail(tr("O cache para extrair o paraelio-backend está indisponível ou sem espaço."));
         else
             fail(tr("Não foi possível verificar ou preparar o pacote de atualização."));
     });

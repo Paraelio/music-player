@@ -25,7 +25,7 @@
 namespace {
 enum class StartupCheck { Passed, Failed, CacheUnavailable };
 
-constexpr auto CacheDiagnostic = "The cache for extracting the bundled muse-backend is unavailable or out of space.";
+constexpr auto CacheDiagnostic = "The cache for extracting the bundled paraelio-backend is unavailable or out of space.";
 
 int fail(const QString &message, int code = 1)
 {

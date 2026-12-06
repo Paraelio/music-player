@@ -430,19 +430,6 @@ ApplicationWindow {
         width: Math.min(500, window.width - 32)
         account: window.player.account
         accent: window.accent
-        onGoogleRequested: {
-            accountDialog.close()
-            googleDialog.open()
-        }
-    }
-
-    GoogleDialog {
-        id: googleDialog
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(570, window.width - 32)
-        height: Math.min(470, window.height - 46)
-        google: window.player.google
-        accent: window.accent
     }
 
     DownloadsDialog {

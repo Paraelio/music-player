@@ -127,7 +127,7 @@ Item {
             Layout.topMargin: 4
             text: stage.hasTrack ? (stage.player.track.subtitle || "")
                 : stage.player.connected ? qsTr("Busque uma música para começar")
-                : qsTr("Aguardando o muse-backend")
+                : qsTr("Aguardando o paraelio-backend")
             color: Theme.color("muted", "#bec5d7")
             font.pixelSize: stage.height > 520 ? 17 : 15
             horizontalAlignment: Text.AlignHCenter
