@@ -2,19 +2,68 @@
 
 ## [Unreleased]
 
+## [1.6.2]
+
+This release improves desktop window management and simplifies account integration by removing the redundant Google Desktop OAuth and YouTube Data API v3 connection. Existing YouTube Music functionality remains available through the authenticated browser session.
+
 ### Added
 
-- The main header now provides minimize, maximize or restore and close controls
-  alongside the fullscreen toggle. The controls show tooltips, expose accessible
-  names, support keyboard activation and remain usable at the minimum window
-  width.
+- Native window management controls integrated into the main application header:
+  - Minimize the application window.
+  - Maximize and restore the previous window state.
+  - Enter and exit fullscreen mode.
+  - Close the application through its existing graceful shutdown path.
+- Mouse-accessible window controls while in fullscreen mode.
+- Accessible names, tooltips, keyboard focus and keyboard activation for window controls.
+- Responsive header layout that adapts to the available window width, including the minimum supported width of 520 pixels.
+
+### Changed
+
+- Extracted the main application header into a dedicated `MainHeader.qml` component, separating window management and navigation from the main application layout.
+- Navigation labels are displayed according to the available horizontal space to prevent overlapping interface elements.
+- Simplified the account dialog by consolidating authentication and playlist access around the existing YouTube Music session.
+- Updated the application reference and testing documentation to reflect the new window controls and account integration.
 
 ### Removed
 
-- Remove the optional Google Desktop OAuth connection and its YouTube Data
-  API playlist browser from the account dialog. Playlists remain available
-  through the authenticated YouTube Music library, and no Google Cloud
-  configuration is required.
+- Removed the optional Google Desktop OAuth connection and its YouTube Data API v3 playlist browser.
+- Removed the Google connection entry from the account dialog.
+- Removed `GoogleDialog.qml`, `GoogleController` and the associated `PlayerController` property.
+- Removed the redundant Google OAuth service from the backend.
+- Removed the following obsolete IPC commands:
+  - `google_start`
+  - `google_status`
+  - `google_cancel`
+  - `google_disconnect`
+  - `google_playlists`
+  - `google_playlist_items`
+- Removed obsolete OAuth-specific configuration constants, build targets and tests.
+
+### Compatibility
+
+- YouTube Music browser authentication, account discovery, account switching and session persistence remain available.
+- Music playback, search, queue management, playlists, personal library, recommendations, favorites, cache and downloads are preserved.
+- Playlists continue to be accessible through the authenticated YouTube Music library without requiring a separate Google Cloud OAuth configuration.
+- Existing Google OAuth configuration and token files are no longer used but are not automatically deleted.
+- Existing F11 and Escape fullscreen behavior is preserved.
+- No manual reinstallation or data migration is expected for supported managed installations.
+- Third-party clients using the removed Google-specific IPC commands must migrate away from those commands.
+
+### Testing
+
+- Added a dedicated Qt test suite covering the main header layout, window controls, navigation requests and keyboard activation.
+- Added layout coverage for narrow and expanded application windows.
+- Validated QML loading in an offscreen environment during development.
+- The backend removal PR reported 1,412 passing tests and two skipped tests, with Ruff checks passing.
+- The release workflow validates the packaged updater, bundled backend, archive integrity and application smoke tests before publication.
+
+### Pull requests
+
+- Frontend: [#51 — Remove redundant YouTube Data API integration](https://github.com/Paraelio/music-player/pull/51)
+- Frontend: [#52 — Add window controls to the main header](https://github.com/Paraelio/music-player/pull/52)
+- Backend: [#12 — Remove redundant YouTube Data API integration](https://github.com/Caetanoag/muse-backend/pull/12)
+
+**Full Changelog:** https://github.com/Paraelio/music-player/compare/v1.6.1...v1.6.2
 
 ## [1.6.1]
 
