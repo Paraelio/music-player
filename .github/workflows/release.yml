@@ -261,16 +261,13 @@ jobs:
           key: ${{ steps.cache-keys.outputs.apt }}
 
       - name: Install Linux dependencies
-        working-directory: paraelio
         run: scripts/install-release-dependencies.sh
 
       - name: Install the Qt runtime
         if: steps.qt-cache.outputs.cache-hit != 'true'
-        working-directory: paraelio
         run: scripts/install-qt.sh
 
       - name: Configure the Qt runtime
-        working-directory: paraelio
         run: scripts/configure-qt.sh --mode runtime
 
       - name: Install the pinned backend test dependencies
