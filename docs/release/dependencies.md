@@ -9,10 +9,12 @@ explicit manifest update.
 
 | File | Purpose |
 | --- | --- |
-| `release.lock.json` | Backend commit, Qt/Python/tool versions, runner image, system package list and lock file locations. |
+| `release.lock.json` | Backend commit, Qt/Python/tool versions, runner image, system package list, lock file locations and the legacy verification version. |
 | `release/toolchain-requirements.txt` | Hash-locked Python closure for `aqtinstall`. Installed with `pip --require-hashes`. |
 | `release/backend-requirements.txt` | Hash-locked Python closure for the pinned backend, including the `binary` and `dev` extras and the `hatchling` build backend. Installed with `pip --require-hashes`. |
 | `scripts/validate_release_inputs.py` | Validates the manifest, lock files, tag/version/changelog consistency and, with `--runtime`, the installed toolchain and runner image. |
+| `scripts/verify-release.sh` | Verifies a built archive and its installation, update and runtime behavior on the isolated verification runner. |
+| `tests/strict_unittest.py` | Runs a unittest suite and fails when any case is skipped. |
 
 The workflow installs `release/toolchain-requirements.txt`, validates the
 runner and toolchain against `release.lock.json`, checks out the backend
@@ -101,6 +103,17 @@ validation and `pip --require-hashes`.
    required by the package and its runtime tests. The workflow installs that
    list with `apt-get`; the validator checks that every listed package is
    installed, and the build manifest records the versions actually used.
+   `binutils` is required because PyInstaller needs `objdump` and package
+   verification uses `readelf`.
+
+## Updating the legacy verification baseline
+
+`verification.legacy_version` selects the published release used by the
+updater migration test. The verification job downloads
+`paraelio-VERSION-linux-x86_64.tar.gz` from that release and fails if it is
+missing. When a newer release becomes the supported migration baseline, update
+the field and keep the selected release published; do not point it at an
+unpublished or deleted version.
 
 Validate a local manifest without requiring the CI runner:
 
