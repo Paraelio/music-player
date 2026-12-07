@@ -1,5 +1,6 @@
 #include "UpdateController.h"
 #include "BackendExtraction.h"
+#include "Logging.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
 #include "UpdateRepository.h"
@@ -40,7 +41,21 @@ UpdateController::UpdateController(UpdateEligibility eligibility, QNetworkAccess
         m_ineligibleReason = tr("O atualizador não está disponível nesta instalação.");
         break;
     }
+    connect(&m_helper, &QProcess::readyReadStandardOutput, this, [this] {
+        Logging::writeProcessOutput(Logging::Component::Updater, m_helper.readAllStandardOutput());
+    });
+    connect(&m_helper, &QProcess::readyReadStandardError, this, [this] {
+        Logging::writeProcessOutput(Logging::Component::Updater, m_helper.readAllStandardError(),
+                                    Logging::Level::Warning);
+    });
     connect(&m_helper, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        Logging::write(code == 0 && status == QProcess::NormalExit ? Logging::Level::Info
+                                                                  : Logging::Level::Warning,
+                       Logging::Component::Updater,
+                       QStringLiteral("update helper finished: exit=%1 status=%2")
+                           .arg(code)
+                           .arg(status == QProcess::NormalExit ? QStringLiteral("normal")
+                                                              : QStringLiteral("crashed")));
         if (m_state != "preparing")
             return;
         if (code == 0 && status == QProcess::NormalExit)
@@ -51,6 +66,9 @@ UpdateController::UpdateController(UpdateEligibility eligibility, QNetworkAccess
             fail(tr("Não foi possível verificar ou preparar o pacote de atualização."));
     });
     connect(&m_helper, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            Logging::write(Logging::Level::Critical, Logging::Component::Updater,
+                           QStringLiteral("update helper failed to start: %1").arg(m_helper.errorString()));
         if (m_state == "preparing" && error == QProcess::FailedToStart)
             fail(tr("Não foi possível iniciar o verificador de atualizações."));
     });
@@ -78,6 +96,8 @@ bool UpdateController::canUninstall() const
 
 void UpdateController::setState(const QString &state)
 {
+    Logging::write(Logging::Level::Debug, Logging::Component::Updater,
+                   QStringLiteral("state %1 -> %2").arg(m_state, state));
     m_state = state;
     emit changed();
 }
@@ -98,6 +118,7 @@ void UpdateController::reset()
 
 void UpdateController::fail(const QString &message)
 {
+    Logging::write(Logging::Level::Warning, Logging::Component::Updater, message);
     reset();
     m_message = message;
     setState("error");
@@ -115,6 +136,7 @@ void UpdateController::check()
     m_checksumUrl.clear();
     m_archiveUrl.clear();
     m_archiveSize = 0;
+    Logging::write(Logging::Level::Info, Logging::Component::Updater, QStringLiteral("checking for updates"));
     setState("checking");
     request(UpdateRepository::latestManifest(), Step::Metadata);
 }
@@ -197,6 +219,9 @@ void UpdateController::finished(const QUrl &url, int redirects)
         return;
     }
     if (code != 200 || reply->error() != QNetworkReply::NoError) {
+        Logging::write(Logging::Level::Warning, Logging::Component::Network,
+                       QStringLiteral("request to %1 failed: %2 (HTTP %3)")
+                           .arg(url.host(), reply->errorString()).arg(code));
         fail(tr("Não foi possível concluir a consulta ou o download do GitHub."));
         return;
     }
@@ -287,11 +312,15 @@ void UpdateController::download()
         return;
     }
     setState("downloading");
+    Logging::write(Logging::Level::Info, Logging::Component::Updater,
+                   QStringLiteral("downloading update %1").arg(m_candidate));
     request(m_checksumUrl, Step::Checksum);
 }
 
 void UpdateController::prepare()
 {
+    Logging::write(Logging::Level::Info, Logging::Component::Updater,
+                   QStringLiteral("preparing update %1").arg(m_candidate));
     setState("preparing");
     m_helper.start(QCoreApplication::applicationDirPath() + "/paraelio-updater",
                    {"prepare", m_workspace->path(), m_candidate});
@@ -331,6 +360,8 @@ void UpdateController::install()
         return;
     }
     m_workspace->setAutoRemove(false);
+    Logging::write(Logging::Level::Info, Logging::Component::Updater,
+                   QStringLiteral("installing update %1").arg(m_candidate));
     setState("installing");
     emit restartRequested();
 }
@@ -348,6 +379,7 @@ void UpdateController::uninstall()
     }
     m_message.clear();
     m_uninstalling = true;
+    Logging::write(Logging::Level::Info, Logging::Component::Updater, QStringLiteral("uninstalling application"));
     emit changed();
     if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/paraelio-updater",
             QStringList{"uninstall", QString::number(QCoreApplication::applicationPid())})) {

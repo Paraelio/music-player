@@ -1,4 +1,5 @@
 #include "BackendExtraction.h"
+#include "Logging.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
 
@@ -30,7 +31,7 @@ constexpr auto CacheDiagnostic = "The cache for extracting the bundled paraelio-
 
 int fail(const QString &message, int code = 1)
 {
-    QTextStream(stderr) << message << '\n';
+    Logging::write(Logging::Level::Warning, Logging::Component::Updater, message);
     return code;
 }
 
@@ -60,10 +61,18 @@ ProbeResult probe(const QString &executable, const QString &argument, const QStr
     if (!process.waitForFinished(20000)) {
         process.kill();
         process.waitForFinished(3000);
+        Logging::write(Logging::Level::Warning, Logging::Component::Updater,
+                       QStringLiteral("startup probe timed out: %1 %2").arg(executable, argument));
         return {};
     }
-    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
-        return {{}, bundledBackend && backendExtractionFailed(process.readAllStandardError())};
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        const auto diagnostic = process.readAllStandardError();
+        Logging::write(Logging::Level::Warning, Logging::Component::Updater,
+                       QStringLiteral("startup probe failed: %1 %2 (exit %3)")
+                           .arg(executable, argument).arg(process.exitCode()));
+        Logging::writeProcessOutput(Logging::Component::Updater, diagnostic, Logging::Level::Warning);
+        return {{}, bundledBackend && backendExtractionFailed(diagnostic)};
+    }
     return {QString::fromUtf8(process.readAllStandardOutput()).trimmed()};
 }
 
@@ -174,6 +183,8 @@ QString uninstallDiagnosticPath()
 
 void recordUninstallFailure(const QString &message)
 {
+    Logging::write(Logging::Level::Warning, Logging::Component::Updater,
+                   QStringLiteral("uninstall failure: %1").arg(message));
     const QFileInfo diagnostic(uninstallDiagnosticPath());
     if (!QDir().mkpath(diagnostic.absolutePath()))
         return;
@@ -291,10 +302,14 @@ int commit(const QString &workspace, const QString &version, bool restart, const
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
+    Logging::initialize();
+    Logging::installQtMessageHandler();
     const auto args = app.arguments();
     if (args.size() < 2)
         return fail("Invalid update arguments.");
     const auto command = args.at(1);
+    Logging::write(Logging::Level::Info, Logging::Component::Updater,
+                   QStringLiteral("update helper started: %1").arg(command));
     const auto root = updateInstallationRoot();
     if (command == "uninstall") {
         bool validParent = false;
