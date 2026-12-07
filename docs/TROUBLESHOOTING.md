@@ -59,6 +59,9 @@ backend is already running, start it in a terminal:
 ```
 
 Inspect the terminal output, then open the player in another terminal.
+If the failure happened while Paraelio Music was running, also inspect
+`${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/logs/paraelio.log` for the
+managed backend output and exit status.
 Stop the manually started service with Ctrl+C when finished. Do not delete
 socket files while their service is running. See [Run](REFERENCE.md#run)
 for default socket locations and external backend behavior.
@@ -74,8 +77,12 @@ check the connection and retry when it is available.
 ## Reporting an issue
 
 Include the player and backend versions, Linux distribution, desktop session
-(Wayland or X11), reproduction steps and relevant terminal diagnostics.
-Report issues on [GitHub](https://github.com/Paraelio/music-player/issues).
+(Wayland or X11), reproduction steps and relevant diagnostics from
+`${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/logs/paraelio.log`. The log
+contains application, managed backend and updater records; see
+[Logging and diagnostics](REFERENCE.md#logging-and-diagnostics) for rotation,
+severity filtering and privacy details. Re-run with `PARAELIO_LOG_LEVEL=debug`
+to include more detail before reproducing a problem. Report issues on
+[GitHub](https://github.com/Paraelio/music-player/issues).
 Remove cookies, credentials, authenticated URLs and personal information
-from any logs before sharing them. Terminal diagnostics are described here;
-no persistent log location is assumed.
+from any logs before sharing them.
