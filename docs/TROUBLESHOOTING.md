@@ -22,6 +22,25 @@ For a missing Qt platform plugin, repeat with `QT_DEBUG_PLUGINS=1`.
 Inspect the output for missing libraries or QML modules. A version check
 alone does not establish that a graphical session or playback will work.
 
+## Uninstallation
+
+Use **Preferences → Installation → Uninstall** while Paraelio Music is open.
+The application closes gracefully and removes its managed files, launcher and
+icon. Personal data outside the managed installation directory is preserved.
+
+If the application cannot be opened, close every Paraelio Music window and run
+the installed copy of the installer:
+
+```sh
+"${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/install.sh" --uninstall
+```
+
+If the graphical or terminal uninstallation fails, the application leaves the
+installation in place when possible and records a diagnostic at
+`${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/uninstall-error.log`. Close all
+windows and retry after resolving the reported problem. Do not delete the
+installation directory while an update or another instance is running.
+
 ## Backend does not connect
 
 The packaged player normally starts its bundled backend automatically.

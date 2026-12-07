@@ -27,10 +27,14 @@ The packaged backend also provides a CLI setup alternative:
 ```sh
 "${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
 ```
-To uninstall, close Paraelio Music and run the installed copy of the installer.
+To uninstall, use **Preferences → Installation → Uninstall** in the running
+application. When the application cannot be opened, close every window and run
+the installed copy of the installer instead.
 ```sh
 "${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/install.sh" --uninstall
 ```
+Both paths serialise with the installation runtime lock and refuse to remove
+files while another managed instance or update transaction is active.
 
 To upgrade an existing installation in place, extract the newer archive and run
 `./paraelio-linux/install.sh --update`. Do not uninstall first. The updater
