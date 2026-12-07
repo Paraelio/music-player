@@ -307,5 +307,16 @@ Dialog {
                 onClicked: dialog.preferences.restartBackend()
             }
         }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            color: Theme.color("muted", "#9aa3b8")
+            text: dialog.preferences.backendVersion.length > 0
+                ? qsTr("Backend: Versão %1").arg(dialog.preferences.backendVersion)
+                : qsTr("Backend: Versão indisponível")
+            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
+        }
     }
 }

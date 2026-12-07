@@ -23,8 +23,19 @@ struct Backend {
     SocketClient::Callback callback;
     int requests = 0;
     int restarts = 0;
+    int versionRequests = 0;
+    bool versionAvailable = true;
+    QString versionReport = "=== muse-backend diagnostics ===\nVersion: 2.1.0\n";
     PreferencesController preferences{
         [this](const QString &name, const QJsonObject &payload, SocketClient::Callback complete) {
+            if (name == "doctor") {
+                ++versionRequests;
+                complete(versionAvailable
+                    ? SocketClient::Reply{SocketClient::Reply::None,
+                                          QJsonObject{{"report", versionReport}}, {}}
+                    : SocketClient::Reply{SocketClient::Reply::Backend, {}, "unknown command"});
+                return;
+            }
             QVERIFY(!callback);
             ++requests;
             command = name;
@@ -74,6 +85,15 @@ QQuickItem *findControl(QObject *dialog, const QString &text)
     }
     return nullptr;
 }
+
+QQuickItem *findText(QObject *dialog, const QString &text)
+{
+    for (auto *item : dialog->findChildren<QQuickItem *>()) {
+        if (item->property("text").toString() == text)
+            return item;
+    }
+    return nullptr;
+}
 }
 
 class PreferencesTest : public QObject
@@ -106,6 +126,32 @@ private slots:
         QVERIFY(prefs.autoplay());
         QVERIFY(!prefs.syncHistory());
         QVERIFY(prefs.mpris());
+    }
+
+    void reportsBackendVersionAndRefreshesOnReconnect()
+    {
+        Backend backend;
+        auto &prefs = backend.preferences;
+        prefs.setConnection(true, false, "first");
+        QCOMPARE(backend.versionRequests, 1);
+        QCOMPARE(prefs.backendVersion(), QString("2.1.0"));
+
+        prefs.setConnection(true, false, "first");
+        QCOMPARE(backend.versionRequests, 1);
+
+        prefs.setConnection(false);
+        QVERIFY(prefs.backendVersion().isEmpty());
+
+        backend.versionAvailable = false;
+        prefs.setConnection(true, false, "second");
+        QCOMPARE(backend.versionRequests, 2);
+        QVERIFY(prefs.backendVersion().isEmpty());
+
+        backend.versionAvailable = true;
+        backend.versionReport = "Version: 1.3.2\n";
+        prefs.setConnection(true, false, "third");
+        QCOMPARE(backend.versionRequests, 3);
+        QCOMPARE(prefs.backendVersion(), QString("1.3.2"));
     }
 
     void savesOnlyChangedValuesAndPreservesExternalService()
@@ -240,6 +286,7 @@ private slots:
         auto *save = findControl(dialog, QStringLiteral("Salvar"));
         auto *restart = findControl(dialog, QStringLiteral("Reiniciar e aplicar"));
         QVERIFY(autoplay && save && restart);
+        QVERIFY(findText(dialog, QStringLiteral("Backend: Versão 2.1.0")));
         QVERIFY(autoplay->property("checked").toBool());
         QVERIFY(!save->isEnabled());
         QVERIFY(!restart->isVisible());
@@ -402,6 +449,7 @@ private slots:
         QTRY_VERIFY(dialog->property("opened").toBool());
         auto *pywal = findControl(dialog, QStringLiteral("Usar tema do pywal"));
         QVERIFY(pywal && pywal->isVisible() && pywal->isEnabled());
+        QVERIFY(findText(dialog, QStringLiteral("Backend: Versão indisponível")));
         QVERIFY(!pywal->property("checked").toBool());
         const auto center = pywal->mapToScene(QPointF(pywal->width() / 2, pywal->height() / 2)).toPoint();
         QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, center);

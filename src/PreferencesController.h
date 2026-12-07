@@ -24,6 +24,7 @@ class PreferencesController final : public QObject
     Q_PROPERTY(QString cacheUsage READ cacheUsage NOTIFY changed FINAL)
     Q_PROPERTY(QString cacheMessage READ cacheMessage NOTIFY changed FINAL)
     Q_PROPERTY(bool canClearCache READ canClearCache NOTIFY changed FINAL)
+    Q_PROPERTY(QString backendVersion READ backendVersion NOTIFY changed FINAL)
 
 public:
     using Request = std::function<void(const QString &, const QJsonObject &, SocketClient::Callback)>;
@@ -43,6 +44,7 @@ public:
     QString cacheUsage() const { return m_cacheUsage; }
     QString cacheMessage() const { return m_cacheMessage; }
     bool canClearCache() const { return m_connected && !busy() && m_hasCachedFiles; }
+    QString backendVersion() const { return m_backendVersion; }
 
     Q_INVOKABLE void load();
     Q_INVOKABLE void save(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled);
@@ -66,6 +68,7 @@ private:
     static std::optional<Values> parse(const QJsonValue &reply);
     QString savedMessage() const;
     void readCacheUsage();
+    void readBackendVersion();
 
     Request m_request;
     std::function<bool()> m_restart;
@@ -79,11 +82,13 @@ private:
     bool m_checkRestart = false;
     bool m_hasCachedFiles = false;
     quint64 m_generation = 0;
+    quint64 m_versionGeneration = 0;
     QString m_instance;
     QString m_restartFrom;
     QString m_message;
     QString m_cacheUsage;
     QString m_cacheMessage;
+    QString m_backendVersion;
     Values m_values;
     Values m_expected;
 };
