@@ -16,12 +16,18 @@ Use the private backend checkout only for full package integration tests.
 
 ## Quick checks
 
-Validate the release publisher's shell syntax and run its isolated tests:
+Validate the release manifest and input lock files, then validate the release
+publisher's shell syntax and run its isolated tests:
 
 ```sh
-bash -n scripts/publish-release.sh
+python3 scripts/validate_release_inputs.py
+bash -n scripts/package-release.sh scripts/publish-release.sh
 python3 -m unittest discover -s tests -p test_publish_release.py -v
 ```
+
+The manifest check rejects branch references, unpinned or unhashed Python
+requirements, tag/version mismatches and missing changelog sections. It does
+not require the CI runner; add `--runtime` only on the pinned runner.
 
 The publication tests use a fake `gh` executable; they do not create,
 modify or upload a real GitHub release. They cover manifest generation,
@@ -111,6 +117,10 @@ test under Xvfb and D-Bus.
 
 ## Release checklist
 
+- [ ] `scripts/validate_release_inputs.py` passes and the backend commit in
+  `release.lock.json` matches the intended backend revision.
+- [ ] The pinned Python locks were regenerated if the backend commit or
+  toolchain changed.
 - [ ] Shell syntax and all applicable Python tests pass.
 - [ ] The complete CTest suite passes.
 - [ ] Package build, checksum and bundled backend integration checks pass.

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "repository": "Paraelio/music-player",
+  "target": "linux-x86_64",
+  "backend": {
+    "repository": "Caetanoag/muse-backend",
+    "commit": "2c53e9cace74d18cd4583fe5d7d857bf1315e9ab"
+  },
+  "toolchain": {
+    "python": "3.12.16",
+    "qt": "6.8.3",
+    "aqtinstall": "3.3.0",
+    "cmake": "3.31.6",
+    "ninja": "1.13.2",
+    "gcc": "13.3.0",
+    "tar": "1.35",
+    "jq": "1.7.1"
+  },
+  "runner": {
+    "label": "ubuntu-24.04",
+    "image": "20261129.29.1",
+    "os": "Ubuntu 24.04.5 LTS"
+  },
+  "python_locks": {
+    "toolchain": "release/toolchain-requirements.txt",
+    "backend": "release/backend-requirements.txt"
+  },
+  "system_packages": [
+    "dbus-daemon",
+    "libegl-dev",
+    "libgl-dev",
+    "libmpv2",
+    "libarchive-dev",
+    "libxcb-cursor0",
+    "libxcb-icccm4",
+    "libxcb-image0",
+    "libxcb-keysyms1",
+    "libxcb-randr0",
+    "libxcb-render0",
+    "libxcb-render-util0",
+    "libxcb-shape0",
+    "libxcb-shm0",
+    "libxcb-sync1",
+    "libxcb-util1",
+    "libxcb-xfixes0",
+    "libxcb-xinerama0",
+    "libxcb-xinput0",
+    "libxcb-xkb1",
+    "libx11-xcb1",
+    "libxkbcommon-x11-0",
+    "libxrender1",
+    "openbox",
+    "playerctl",
+    "wmctrl",
+    "xauth",
+    "xvfb"
+  ]
+}
