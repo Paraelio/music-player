@@ -110,10 +110,16 @@ tar -xzf build/paraelio-linux.tar.gz
 ```
 ## Automated releases
 The [release workflow](../.github/workflows/release.yml) builds on an Ubuntu
-24.04 x86_64 runner with Qt 6.8.3. It resolves the Paraelio Backend checkout from
-its `main` once at build time. The archive records both source commits and
-versions in `paraelio-linux/build-info.json`. The target system provides
-Qt and `libmpv` as described under [Package for Linux](#package-for-linux).
+24.04 x86_64 runner with Qt 6.8.3. Every build input is pinned in
+[`release.lock.json`](../release.lock.json): the Muse Backend commit, the Python
+patch, Qt and `aqtinstall`, the CMake/Ninja/GCC/tar/jq versions and the runner
+image. The Python dependency closures are hash-locked in `release/` and
+installed with `pip --require-hashes`; see
+[Pinned release dependencies](release/dependencies.md) for the update process.
+The archive records both source commits and versions in
+`paraelio-linux/build-info.json`, together with the manifest and the runner and
+system package versions actually used. The target system provides Qt and
+`libmpv` as described under [Package for Linux](#package-for-linux).
 Set up the `release-build` GitHub Actions environment in the Paraelio Music
 repository. Allow `main` and version tags from trusted maintainers. Add
 `MUSE_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
@@ -121,11 +127,12 @@ access to `Caetanoag/muse-backend`. The publishing job uses the Paraelio Music
 workflow token with Contents write access.
 Run **Build and release Paraelio Music** manually on `main` to build and test
 the archive as a workflow artifact. For a release, set the Paraelio Music
-version in `CMakeLists.txt`, then push the corresponding
-`vMAJOR.MINOR.PATCH` tag on a commit in `main`. Selecting that tag in a
-manual run also builds and publishes its release. A retry replaces the
-assets of an incomplete workflow draft as a pair. Published releases keep
-their original assets.
+version in `CMakeLists.txt`, update the changelog, then push the corresponding
+`vMAJOR.MINOR.PATCH` tag on a commit in `main`. The workflow validates the
+manifest, tag, version and changelog before installing system packages or
+compiling. Selecting that tag in a manual run also builds and publishes its
+release. A retry replaces the assets of an incomplete workflow draft as a pair.
+Published releases keep their original assets.
 Download both release assets into the same directory, then verify and
 extract the archive. Substitute the published version if it differs.
 ```sh
