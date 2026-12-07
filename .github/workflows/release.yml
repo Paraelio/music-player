@@ -49,30 +49,54 @@ jobs:
           fi
           printf 'tag=%s\nsha=%s\n' "$tag" "$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes dbus-daemon libegl-dev libgl-dev libmpv2 libarchive-dev \
-            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-randr0 libxcb-render0 libxcb-render-util0 libxcb-shape0 \
-            libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 \
-            libxcb-xinerama0 libxcb-xinput0 libxcb-xkb1 libx11-xcb1 \
-            libxkbcommon-x11-0 libxrender1 openbox playerctl wmctrl xauth xvfb
-
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: '3.12'
+          python-version: '3.12.16'
+
+      - name: Validate the pinned release inputs
+        working-directory: paraelio
+        env:
+          RELEASE_TAG: ${{ steps.ref.outputs.tag }}
+        run: python3 scripts/validate_release_inputs.py --tag "$RELEASE_TAG"
+
+      - name: Validate the pinned Muse Backend commit
+        id: backend
+        working-directory: paraelio
+        env:
+          GH_TOKEN: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          repository=$(jq -er '.backend.repository' release.lock.json)
+          commit=$(jq -er '.backend.commit' release.lock.json)
+          actual=$(gh api "repos/$repository/commits/$commit" --jq .sha)
+          if [[ $actual != "$commit" ]]; then
+            echo "::error::Muse Backend commit $commit is not available in $repository."
+            exit 1
+          fi
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux dependencies
+        run: |
+          mapfile -t packages < <(jq -r '.system_packages[]' paraelio/release.lock.json)
+          sudo apt-get update
+          sudo apt-get install --yes "${packages[@]}"
+
+      - name: Validate the build toolchain
+        working-directory: paraelio
+        run: python3 scripts/validate_release_inputs.py --runtime
 
       - name: Test release publication and retries
         working-directory: paraelio
         run: python -m unittest discover -s tests -v
 
       - name: Install Qt
+        working-directory: paraelio
         run: |
-          python -m pip install 'aqtinstall==3.3.0'
-          aqt install-qt linux desktop 6.8.3 linux_gcc_64 --outputdir "$RUNNER_TEMP/qt"
-          qt_dir="$RUNNER_TEMP/qt/6.8.3/gcc_64"
+          python -m pip install --require-hashes -r release/toolchain-requirements.txt
+          qt_version=$(jq -er '.toolchain.qt' release.lock.json)
+          aqt install-qt linux desktop "$qt_version" linux_gcc_64 --outputdir "$RUNNER_TEMP/qt"
+          qt_dir="$RUNNER_TEMP/qt/$qt_version/gcc_64"
           printf 'CMAKE_PREFIX_PATH=%s\nLD_LIBRARY_PATH=%s/lib\nQT_PLUGIN_PATH=%s/plugins\nQML_IMPORT_PATH=%s/qml\n' \
             "$qt_dir" "$qt_dir" "$qt_dir" "$qt_dir" >> "$GITHUB_ENV"
 
@@ -91,11 +115,11 @@ jobs:
             exit 1
           fi
 
-      - name: Check out Muse Backend main
+      - name: Check out the pinned Muse Backend commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: Caetanoag/muse-backend
-          ref: refs/heads/main
+          ref: ${{ steps.backend.outputs.commit }}
           token: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
           path: muse-backend
           persist-credentials: false
@@ -103,7 +127,10 @@ jobs:
       - name: Build the backend
         working-directory: muse-backend
         run: |
-          if ! { python -m pip install '.[binary,dev]' &&
+          set -euo pipefail
+          if ! { python -m pip install --require-hashes \
+                   -r ../paraelio/release/backend-requirements.txt &&
+                 python -m pip install --no-build-isolation --no-deps '.[binary,dev]' &&
                  python scripts/build_binary.py; } > "$RUNNER_TEMP/backend-build.log" 2>&1; then
             echo "::error::Muse Backend build failed. Reproduce the build in the private checkout."
             exit 1
