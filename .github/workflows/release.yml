@@ -146,7 +146,11 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/ccache
-          key: ${{ steps.cache-keys.outputs.ccache }}
+          # A unique key per run keeps the entry writable, while the shared
+          # prefix restores the most recent compiler cache.
+          key: ${{ steps.cache-keys.outputs.ccache }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ steps.cache-keys.outputs.ccache }}-
 
       - name: Install Linux dependencies
         run: |
