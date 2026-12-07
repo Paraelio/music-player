@@ -41,13 +41,15 @@ class UpdateInstallerTest(unittest.TestCase):
         self.installation = self.data / "paraelio-installation"
         self.install_legacy()
 
-    def bundle(self, root, version, *, fail_after_switch=False):
+    def bundle(self, root, version, *, fail_after_switch=False, break_restart=False):
         self.write(root / "bin/paraelio", (
             '#!/bin/sh\n'
             'case "${1-}" in\n'
             f'--version | --update-probe) '
             + ('case "$0" in */paraelio-installation/*) [ "$1" != --update-probe ] || exit 1;; esac; '
                if fail_after_switch else '')
+            + ('case "$0" in */paraelio-installation/*) [ "$1" != --update-probe ] || chmod 0644 "$0";; esac; '
+               if break_restart else '')
             + f'printf "Paraelio {version}\\n";;\n'
             '--update-result) printf "%s" "$2" > "$PARAELIO_TEST_RESTART";;\n'
             'esac\n'
@@ -409,6 +411,32 @@ class UpdateInstallerTest(unittest.TestCase):
         self.assertNotEqual(self.commit(stage, "1.4.0", check=False).returncode, 0)
         self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
         self.assertEqual((self.root / "restarted").read_text(), "rollback")
+
+    def test_restart_failure_after_successful_update_is_recorded(self):
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.1", break_restart=True)
+        stage, _ = self.prepare(candidate, "1.4.1")
+        result = self.commit(stage, "1.4.1", check=False)
+        self.assertEqual(result.returncode, 0)
+        installed = json.loads((self.installation / "build-info.json").read_text())
+        self.assertEqual(installed["paraelio"]["version"], "1.4.1")
+        self.assertFalse((self.root / "restarted").exists())
+        marker = self.root / "state/paraelio/relaunch-failure"
+        self.assertEqual(marker.read_text().strip(), "update-success-restart")
+        self.assertIn("could not be relaunched", result.stderr)
+
+    def test_restart_failure_after_transaction_error_is_recorded(self):
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.0")
+        stage, _ = self.prepare(candidate, "1.4.0")
+        (self.installation / "bin/paraelio").chmod(0o644)
+        lock = self.data / "paraelio-installation.lock"
+        with lock.open("w") as handle:
+            fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            result = self.commit(stage, "1.4.0", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        marker = self.root / "state/paraelio/relaunch-failure"
+        self.assertEqual(marker.read_text().strip(), "update-failure-restart")
 
     def test_only_backend_probe_uses_private_extraction_cache(self):
         candidate = self.root / "new"
