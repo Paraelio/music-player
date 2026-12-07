@@ -10,12 +10,16 @@ if(Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
 endif()
 
 find_package(LibArchive REQUIRED)
+add_library(paraelio_logging STATIC src/Logging.cpp src/Logging.h)
+target_compile_features(paraelio_logging PUBLIC cxx_std_17)
+target_link_libraries(paraelio_logging PUBLIC Qt6::Core)
+
 add_library(paraelio_update_files STATIC src/UpdateInstall.cpp src/UpdatePackage.cpp src/UpdateRepository.h)
 target_compile_features(paraelio_update_files PUBLIC cxx_std_17)
 target_link_libraries(paraelio_update_files PUBLIC Qt6::Core PRIVATE LibArchive::LibArchive)
 
 qt_add_executable(paraelio-updater src/UpdateHelper.cpp)
-target_link_libraries(paraelio-updater PRIVATE paraelio_update_files)
+target_link_libraries(paraelio-updater PRIVATE paraelio_update_files paraelio_logging)
 
 qt_add_executable(paraelio
     src/main.cpp
@@ -26,7 +30,7 @@ qt_add_executable(paraelio
 )
 target_compile_features(paraelio PRIVATE cxx_std_17)
 target_include_directories(paraelio PRIVATE src)
-target_link_libraries(paraelio PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network paraelio_update_files)
+target_link_libraries(paraelio PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network paraelio_update_files paraelio_logging)
 target_compile_definitions(paraelio PRIVATE PARAELIO_VERSION="${PROJECT_VERSION}")
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -117,9 +121,9 @@ if(BUILD_TESTING)
     )
     target_compile_features(discovery_test PRIVATE cxx_std_17)
     target_include_directories(discovery_test PRIVATE src)
-    target_link_libraries(discovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
+    target_link_libraries(discovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test paraelio_logging)
     add_test(NAME discovery COMMAND discovery_test)
-    set_tests_properties(discovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(discovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_STATE_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-state")
 
     qt_add_executable(runtime_recovery_test
         tests/RuntimeRecoveryTest.cpp
@@ -135,9 +139,9 @@ if(BUILD_TESTING)
     )
     target_compile_features(runtime_recovery_test PRIVATE cxx_std_17)
     target_include_directories(runtime_recovery_test PRIVATE src)
-    target_link_libraries(runtime_recovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
+    target_link_libraries(runtime_recovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test paraelio_logging)
     add_test(NAME runtime_recovery COMMAND runtime_recovery_test)
-    set_tests_properties(runtime_recovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    set_tests_properties(runtime_recovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_STATE_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-state")
 
     qt_add_executable(account_test
         tests/AccountTest.cpp
@@ -237,9 +241,15 @@ if(BUILD_TESTING)
         QML_FILES qml/UpdateDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/UpdateDialogWindow.qml
     )
     target_include_directories(update_test PRIVATE src)
-    target_link_libraries(update_test PRIVATE paraelio_update_files Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    target_link_libraries(update_test PRIVATE paraelio_update_files Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::Test paraelio_logging)
     add_test(NAME updaters COMMAND update_test)
-    set_tests_properties(updaters PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+    set_tests_properties(updaters PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;XDG_STATE_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-state")
+
+    qt_add_executable(logging_test tests/LoggingTest.cpp)
+    target_compile_features(logging_test PRIVATE cxx_std_17)
+    target_include_directories(logging_test PRIVATE src)
+    target_link_libraries(logging_test PRIVATE Qt6::Core Qt6::Test paraelio_logging)
+    add_test(NAME logging COMMAND logging_test)
 
     qt_add_executable(appearance_test tests/AppearanceTest.cpp src/Appearance.cpp src/Appearance.h)
     target_compile_features(appearance_test PRIVATE cxx_std_17)
