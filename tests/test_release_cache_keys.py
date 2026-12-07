@@ -64,8 +64,8 @@ class ReleaseCacheKeysTest(unittest.TestCase):
         self.assertEqual(set(keys), {"qt", "pip", "ccache"})
         self.assertTrue(keys["qt"].startswith("qt-Linux-X64-20261129.29.1-v1-6.8.3-3.3.0-linux-desktop-gcc_64-base-"))
         self.assertTrue(keys["pip"].startswith("pip-Linux-X64-20261129.29.1-v1-py3.12.16-"))
-        self.assertTrue(keys["ccache"].startswith("ccache-Linux-X64-20261129.29.1-v1-"))
-        for name in ("qt", "pip", "ccache"):
+        self.assertEqual(keys["ccache"], "ccache-Linux-X64-20261129.29.1-v1-qt6.8.3")
+        for name in ("qt", "pip"):
             self.assertRegex(keys[name].rsplit("-", 1)[-1], HASH_RE)
         self.assertEqual(len(set(keys.values())), 3)
 
@@ -85,15 +85,23 @@ class ReleaseCacheKeysTest(unittest.TestCase):
         self.assertEqual(before["qt"], after["qt"])
         self.assertEqual(before["ccache"], after["ccache"])
 
-    def test_manifest_change_invalidates_ccache(self):
+    def test_qt_version_change_invalidates_qt_and_ccache(self):
         before = self.keys()
         manifest = json.loads(json.dumps(MANIFEST))
         manifest["toolchain"]["qt"] = "6.8.4"
         self.write_manifest(manifest)
         after = self.keys()
+        self.assertNotEqual(before["qt"], after["qt"])
         self.assertNotEqual(before["ccache"], after["ccache"])
         self.assertEqual(before["pip"], after["pip"])
-        self.assertNotEqual(before["qt"], after["qt"])
+
+    def test_manifest_change_beyond_the_toolchain_keeps_the_compiler_cache(self):
+        before = self.keys()
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["backend"] = {"commit": "0" * 40}
+        self.write_manifest(manifest)
+        after = self.keys()
+        self.assertEqual(before, after)
 
     def test_rejects_an_unsafe_platform(self):
         result = self.run_script("--platform", "Linux; rm -rf /")

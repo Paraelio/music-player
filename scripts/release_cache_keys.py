@@ -88,7 +88,10 @@ def cache_keys(repo: Path, platform: str, architecture: str) -> dict[str, str]:
             f"pip-{prefix}-py{python}-"
             f"{file_digest([toolchain_lock, backend_lock])[:32]}"
         ),
-        "ccache": f"ccache-{prefix}-{file_digest([manifest_path])[:32]}",
+        # The compiler cache is content addressed and only scoped by the build
+        # environment. It deliberately excludes the manifest digest so entries
+        # survive across releases and unchanged objects can be reused.
+        "ccache": f"ccache-{prefix}-qt{qt}",
     }
 
 

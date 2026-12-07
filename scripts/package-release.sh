@@ -30,6 +30,11 @@ fi
 work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 stage="$work_dir/paraelio-linux"
+# A stable build directory keeps the generated include paths and compiler
+# command lines identical between runs, so a compiler cache can reuse objects
+# from an earlier build. It is recreated on every package build.
+build_dir="$source_dir/build/package-release"
+rm -rf -- "$build_dir"
 
 parallel=${PARAELIO_BUILD_PARALLEL:-$(nproc)}
 if [[ ! $parallel =~ ^[1-9][0-9]*$ ]]; then
@@ -48,11 +53,11 @@ if [[ ${PARAELIO_USE_CCACHE:-0} == 1 ]]; then
     )
 fi
 
-cmake -S "$source_dir" -B "$work_dir/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+cmake -S "$source_dir" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_BINDIR=bin -DMUSE_BACKEND_DIR="$backend_dir" \
     "${launcher_options[@]}"
-cmake --build "$work_dir/build" --parallel "$parallel"
-cmake --install "$work_dir/build" --prefix "$stage"
+cmake --build "$build_dir" --parallel "$parallel"
+cmake --install "$build_dir" --prefix "$stage"
 
 app_version=$(QT_QPA_PLATFORM=offscreen "$stage/bin/paraelio" --version)
 backend_version=$("$stage/bin/paraelio-runtime/muse-backend" --version)
