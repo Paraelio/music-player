@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Detect a failed automatic relaunch after an update or uninstall transaction, keep the installation outcome unchanged, persist the diagnostic and show manual recovery instructions the next time Paraelio Music starts.
+
 ## [1.6.5]
 
 This release adds persistent diagnostics for the application, managed backend and updater.

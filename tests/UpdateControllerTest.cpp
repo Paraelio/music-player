@@ -156,6 +156,24 @@ private slots:
         QVERIFY(!isStableUpdateVersion("1.04.0"));
     }
 
+    void relaunchFailureMarkerRoundTrip()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto previous = qgetenv("XDG_STATE_HOME");
+        qputenv("XDG_STATE_HOME", directory.path().toUtf8());
+        recordLaunchFailure("update-success-restart");
+        const auto marker = QDir(directory.path()).filePath("paraelio/relaunch-failure");
+        QVERIFY(QFileInfo::exists(marker));
+        QCOMPARE(takeLaunchFailure(), QStringLiteral("update-success-restart"));
+        QVERIFY(!QFileInfo::exists(marker));
+        QCOMPARE(takeLaunchFailure(), QString());
+        if (previous.isNull())
+            qunsetenv("XDG_STATE_HOME");
+        else
+            qputenv("XDG_STATE_HOME", previous);
+    }
+
     void checksAvailableAndCurrent()
     {
         QCoreApplication::setApplicationVersion("1.4.0");

@@ -16,6 +16,22 @@
 #include <QTextStream>
 #include <QTimer>
 
+namespace {
+QString launchFailureMessage(const QString &code)
+{
+    if (code == "update-success-restart")
+        return QObject::tr("A atualização foi instalada, mas o Paraelio Music não pôde ser reaberto "
+                           "automaticamente. Abra o aplicativo manualmente.");
+    if (code == "update-failure-restart")
+        return QObject::tr("A atualização não foi concluída e o Paraelio Music não pôde ser reaberto. "
+                           "Abra o aplicativo manualmente e tente novamente.");
+    if (code == "uninstall-failure-restart")
+        return QObject::tr("A desinstalação falhou e o Paraelio Music não pôde ser reaberto. "
+                           "Abra o aplicativo manualmente para consultar o diagnóstico.");
+    return {};
+}
+}
+
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_LINUX
@@ -104,6 +120,14 @@ int main(int argc, char *argv[])
     if (probing) {
         QTextStream(stdout) << "Paraelio " << app.applicationVersion() << '\n';
         return 0;
+    }
+    if (!parser.isSet(resultOption) && !parser.isSet(uninstallResultOption)) {
+        const auto message = launchFailureMessage(takeLaunchFailure());
+        if (!message.isEmpty()) {
+            QTimer::singleShot(0, &controller, [&controller, message] {
+                emit controller.notice(message);
+            });
+        }
     }
     if (parser.isSet(resultOption)) {
         const auto outcome = parser.value(resultOption);

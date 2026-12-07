@@ -17,6 +17,39 @@ QString updateInstallationRoot()
     return QDir(home).absoluteFilePath("paraelio-installation");
 }
 
+namespace {
+QString launchFailurePath()
+{
+    const auto state = qEnvironmentVariable("XDG_STATE_HOME");
+    const auto home = QDir::isAbsolutePath(state) ? state : QDir::homePath() + "/.local/state";
+    return QDir(home).absoluteFilePath("paraelio/relaunch-failure");
+}
+}
+
+void recordLaunchFailure(const QString &code)
+{
+    const auto identifier = code.trimmed().left(64);
+    if (identifier.isEmpty() || identifier.contains(u'\n'))
+        return;
+    const QFileInfo marker(launchFailurePath());
+    if (!QDir().mkpath(marker.absolutePath()))
+        return;
+    QFile file(marker.filePath());
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        file.write(identifier.toUtf8() + '\n');
+}
+
+QString takeLaunchFailure()
+{
+    QFile file(launchFailurePath());
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const auto code = QString::fromUtf8(file.read(1024)).trimmed();
+    file.close();
+    QFile::remove(launchFailurePath());
+    return code;
+}
+
 bool isManagedExecutable(const QString &executable, const QString &root)
 {
     const auto expected = QFileInfo(root + "/bin/paraelio").canonicalFilePath();

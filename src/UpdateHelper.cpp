@@ -35,6 +35,17 @@ int fail(const QString &message, int code = 1)
     return code;
 }
 
+bool relaunch(const QString &root, const QStringList &arguments, const QString &failure)
+{
+    if (QProcess::startDetached(root + "/bin/paraelio", arguments))
+        return true;
+    recordLaunchFailure(failure);
+    Logging::write(Logging::Level::Warning, Logging::Component::Updater,
+                   QStringLiteral("the operation finished, but Paraelio Music could not be relaunched; "
+                                  "open it manually from the application menu (%1)").arg(failure));
+    return false;
+}
+
 struct ProbeResult
 {
     QString output;
@@ -232,8 +243,8 @@ int uninstall(pid_t parent)
             QTextStream(stderr) << output << '\n';
         const auto message = QStringLiteral("The installation was not removed.");
         recordUninstallFailure(output.isEmpty() ? message : message + "\n" + output);
-        if (isManagedInstallation(root) && QFileInfo(root + "/bin/paraelio").isExecutable())
-            QProcess::startDetached(root + "/bin/paraelio", {"--uninstall-result", "failed"});
+        if (isManagedInstallation(root))
+            relaunch(root, {"--uninstall-result", "failed"}, QStringLiteral("uninstall-failure-restart"));
         return fail(message);
     }
     if (!output.isEmpty())
@@ -261,7 +272,8 @@ int commit(const QString &workspace, const QString &version, bool restart, const
             close(runtimeLock);
         QDir(workspace).removeRecursively();
         if (restart)
-            QProcess::startDetached(root + "/bin/paraelio", arguments + QStringList{"--update-result", "failed"});
+            relaunch(root, arguments + QStringList{"--update-result", "failed"},
+                     QStringLiteral("update-failure-restart"));
         return fail("Close all Paraelio Music windows before updating.");
     }
 
@@ -285,7 +297,9 @@ int commit(const QString &workspace, const QString &version, bool restart, const
     close(runtimeLock);
 
     if (restart)
-        QProcess::startDetached(root + "/bin/paraelio", arguments + QStringList{"--update-result", outcome});
+        relaunch(root, arguments + QStringList{"--update-result", outcome},
+                 outcome == "success" ? QStringLiteral("update-success-restart")
+                                      : QStringLiteral("update-failure-restart"));
     if (!preserveBackup)
         QDir(workspace).removeRecursively();
     if (preserveBackup)
