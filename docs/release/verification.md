@@ -19,6 +19,10 @@ because they need the private backend token. `verify` is a separate job on a
 fresh runner and does not inherit the build workspace, Qt CMake variables or
 compiler cache.
 
+The workflow steps are implemented by scripts under `scripts/`, so each stage
+can run outside GitHub Actions. Job boundaries, script ownership and local
+execution examples are in [`architecture.md`](architecture.md).
+
 ## Preflight
 
 - `Verify the source ref` accepts `main` or a `vMAJOR.MINOR.PATCH` tag and
