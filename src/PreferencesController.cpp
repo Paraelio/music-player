@@ -1,6 +1,7 @@
 #include "PreferencesController.h"
 
 #include <QLocale>
+#include <QRegularExpression>
 #include <utility>
 
 PreferencesController::PreferencesController(Request request, std::function<bool()> restart)
@@ -44,8 +45,10 @@ void PreferencesController::setConnection(bool connected, bool managed, const QS
     }
 
     ++m_generation;
+    ++m_versionGeneration;
     m_loaded = false;
     m_cacheUsage.clear();
+    m_backendVersion.clear();
     m_hasCachedFiles = false;
     if (m_state == Saving)
         m_checkSave = true;
@@ -53,10 +56,29 @@ void PreferencesController::setConnection(bool connected, bool managed, const QS
         m_cacheMessage = tr("O backend não confirmou a limpeza do cache.");
     if (m_state != Restarting || connected)
         m_state = Idle;
+    if (connected)
+        readBackendVersion();
     if (connected && (m_requestedSettings || m_checkSave || m_checkRestart))
         load();
     else
         emit changed();
+}
+
+void PreferencesController::readBackendVersion()
+{
+    if (!m_connected)
+        return;
+    const auto generation = ++m_versionGeneration;
+    m_request("doctor", {}, [this, generation](const SocketClient::Reply &reply) {
+        if (generation != m_versionGeneration)
+            return;
+        const auto report = reply.data.toObject().value("report").toString();
+        static const QRegularExpression version(QStringLiteral("^Version:\\s*(\\S+)"),
+                                                QRegularExpression::MultilineOption);
+        const auto match = version.match(report);
+        m_backendVersion = reply && match.hasMatch() ? match.captured(1) : QString{};
+        emit changed();
+    });
 }
 
 QString PreferencesController::savedMessage() const
