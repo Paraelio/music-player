@@ -18,6 +18,7 @@
 #include <cerrno>
 #include <csignal>
 #include <fcntl.h>
+#include <limits>
 #include <linux/fs.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -145,6 +146,90 @@ bool waitForExit(qint64 parent)
     return false;
 }
 
+bool validRequester(qint64 parent, const QString &root)
+{
+    const auto expected = QFileInfo(root + "/bin/paraelio").canonicalFilePath();
+    const QFileInfo process(QStringLiteral("/proc/%1").arg(parent));
+    if (expected.isEmpty() || parent < 2 || !process.isDir() || process.ownerId() != getuid())
+        return false;
+    if (QFileInfo(process.filePath() + "/exe").symLinkTarget() == expected)
+        return true;
+    QFile commandLine(process.filePath() + "/cmdline");
+    if (!commandLine.open(QIODevice::ReadOnly) || commandLine.size() > 65536)
+        return false;
+    for (const auto &argument : commandLine.readAll().split('\0')) {
+        if (!argument.isEmpty()
+            && QFileInfo(QFile::decodeName(argument)).canonicalFilePath() == expected)
+            return true;
+    }
+    return false;
+}
+
+QString uninstallDiagnosticPath()
+{
+    const auto state = qEnvironmentVariable("XDG_STATE_HOME");
+    const auto home = QDir::isAbsolutePath(state) ? state : QDir::homePath() + "/.local/state";
+    return QDir(home).absoluteFilePath("paraelio/uninstall-error.log");
+}
+
+void recordUninstallFailure(const QString &message)
+{
+    const QFileInfo diagnostic(uninstallDiagnosticPath());
+    if (!QDir().mkpath(diagnostic.absolutePath()))
+        return;
+    QFile file(diagnostic.filePath());
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        QTextStream(&file) << message << '\n';
+}
+
+int uninstall(pid_t parent)
+{
+    const auto root = updateInstallationRoot();
+    if (!isManagedInstallation(root))
+        return fail("This installation cannot be uninstalled.");
+    const auto installer = root + "/install.sh";
+    if (!QFileInfo(installer).isExecutable())
+        return fail("The uninstaller is not available.");
+    if (!validRequester(parent, root))
+        return fail("The requesting application could not be verified.");
+
+    // Serialize with update transactions without taking the runtime lock that
+    // the installer acquires after this process has exited.
+    QLockFile transaction(root + ".update");
+    if (!transaction.tryLock())
+        return fail("Another installation transaction is running.");
+    if (!waitForExit(parent))
+        return fail("Paraelio Music did not stop in time.");
+    if (!isManagedInstallation(root))
+        return fail("The installation changed while uninstalling.");
+
+    QProcess process;
+    process.setProgram(installer);
+    process.setArguments({"--uninstall"});
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    process.start();
+    if (!process.waitForStarted(10000))
+        return fail("The uninstaller could not be started.");
+    if (!process.waitForFinished(60000)) {
+        process.kill();
+        process.waitForFinished(3000);
+        return fail("The uninstaller did not finish in time.");
+    }
+    const auto output = QString::fromUtf8(process.readAll()).trimmed();
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        if (!output.isEmpty())
+            QTextStream(stderr) << output << '\n';
+        const auto message = QStringLiteral("The installation was not removed.");
+        recordUninstallFailure(output.isEmpty() ? message : message + "\n" + output);
+        if (isManagedInstallation(root) && QFileInfo(root + "/bin/paraelio").isExecutable())
+            QProcess::startDetached(root + "/bin/paraelio", {"--uninstall-result", "failed"});
+        return fail(message);
+    }
+    if (!output.isEmpty())
+        QTextStream(stdout) << output << '\n';
+    return 0;
+}
+
 int commit(const QString &workspace, const QString &version, bool restart, const QStringList &arguments)
 {
     const auto root = updateInstallationRoot();
@@ -207,10 +292,19 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    if (args.size() < 4)
+    if (args.size() < 2)
         return fail("Invalid update arguments.");
     const auto command = args.at(1);
     const auto root = updateInstallationRoot();
+    if (command == "uninstall") {
+        bool validParent = false;
+        const auto parent = args.size() == 3 ? args.at(2).toLongLong(&validParent) : 0;
+        if (!validParent || parent < 2 || parent > std::numeric_limits<pid_t>::max())
+            return fail("Invalid uninstall arguments.");
+        return uninstall(static_cast<pid_t>(parent));
+    }
+    if (args.size() < 4)
+        return fail("Invalid update arguments.");
     const auto version = args.at(3);
     if (!isStableUpdateVersion(version) || !isManagedInstallation(root))
         return fail("This installation cannot be updated.");

@@ -41,7 +41,9 @@ int main(int argc, char *argv[])
     probeOption.setFlags(QCommandLineOption::HiddenFromHelp);
     QCommandLineOption resultOption("update-result", {}, "status");
     resultOption.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOptions({socketOption, fullscreenOption, probeOption, resultOption});
+    QCommandLineOption uninstallResultOption("uninstall-result", {}, "status");
+    uninstallResultOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({socketOption, fullscreenOption, probeOption, resultOption, uninstallResultOption});
     parser.process(app);
 
     if (QFontDatabase::hasFamily("Noto Sans"))
@@ -74,6 +76,7 @@ int main(int argc, char *argv[])
     Appearance appearance;
     PlayerController controller(parser.value(socketOption), backendPath);
     QObject::connect(&updater, &UpdateController::restartRequested, &controller, &PlayerController::shutdown);
+    QObject::connect(&updater, &UpdateController::uninstallRequested, &controller, &PlayerController::shutdown);
     app.setQuitOnLastWindowClosed(false);
     QObject::connect(&app, &QGuiApplication::lastWindowClosed, &controller, &PlayerController::shutdown);
     QObject::connect(&controller, &PlayerController::shutdownFinished, &app, &QCoreApplication::quit,
@@ -103,6 +106,11 @@ int main(int argc, char *argv[])
                                                              "A versão anterior foi restaurada.")
                 : outcome == "rollback" ? QObject::tr("A atualização falhou. A versão anterior foi restaurada.")
                 : QObject::tr("Não foi possível instalar a atualização."));
+        });
+    }
+    if (parser.isSet(uninstallResultOption)) {
+        QTimer::singleShot(0, &controller, [&controller] {
+            emit controller.notice(QObject::tr("Não foi possível desinstalar o Paraelio Music."));
         });
     }
     return app.exec();

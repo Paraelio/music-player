@@ -538,6 +538,53 @@ private slots:
         QVERIFY(createLink(data + "/outside.desktop", link));
         QVERIFY(!isManagedInstallation(root));
     }
+
+    void uninstallRequiresAManagedInstallation()
+    {
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        const auto previous = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toUtf8());
+        Releases network;
+        UpdateController updates(UpdateEligibility::UnmanagedExecutable, &network);
+        QVERIFY(!updates.uninstallSupported());
+        QVERIFY(!updates.canUninstall());
+        QSignalSpy requested(&updates, &UpdateController::uninstallRequested);
+        updates.uninstall();
+        QCOMPARE(requested.count(), 0);
+        QCOMPARE(updates.state(), QString("idle"));
+        if (previous.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", previous);
+    }
+
+    void uninstallRechecksTheRunningExecutable()
+    {
+        if (!QFileInfo(QCoreApplication::applicationDirPath() + "/paraelio-updater").isExecutable())
+            QSKIP("the updater executable is not built next to this test");
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        const auto root = data.path() + "/paraelio-installation";
+        QVERIFY(createInstallation(root, data.path()));
+        QVERIFY(QFile::setPermissions(root + "/install.sh", QFileDevice::ReadOwner
+            | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        const auto previous = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toUtf8());
+        Releases network;
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        QVERIFY(updates.uninstallSupported());
+        QVERIFY(updates.canUninstall());
+        QSignalSpy requested(&updates, &UpdateController::uninstallRequested);
+        updates.uninstall();
+        QCOMPARE(requested.count(), 0);
+        QCOMPARE(updates.state(), QString("error"));
+        QVERIFY(!updates.message().isEmpty());
+        if (previous.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", previous);
+    }
 };
 
 QTEST_MAIN(UpdateControllerTest)

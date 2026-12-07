@@ -118,6 +118,89 @@ class UpdateInstallerTest(unittest.TestCase):
             with contextlib.suppress(ProcessLookupError):
                 parent.kill()
 
+    def launch_parent(self):
+        app = self.installation / "bin/paraelio"
+        self.write(app, (
+            '#!/bin/sh\n'
+            'case "${1-}" in\n'
+            '--version) printf "Paraelio 1.3.0\\n";;\n'
+            'sleep) trap "exit 0" TERM; while :; do sleep 1; done;;\n'
+            'esac\n'
+        ), 0o755)
+        return subprocess.Popen([str(app), "sleep"])
+
+    def uninstall(self, parent, *, check=True):
+        with subprocess.Popen([HELPER, "uninstall", str(parent.pid)], env=self.env,
+                              text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as updater:
+            time.sleep(.3)
+            parent.terminate()
+            parent.wait(timeout=3)
+            stdout, stderr = updater.communicate(timeout=30)
+            result = subprocess.CompletedProcess(updater.args, updater.returncode, stdout, stderr)
+            if check:
+                result.check_returncode()
+            return result
+
+    def test_uninstall_removes_managed_files_and_preserves_user_data(self):
+        profile = {
+            self.root / "config/muse-backend/settings.json": '{"mpris": {"enabled": true}}\n',
+            self.root / "state/muse-backend/session.json": "session\n",
+            self.root / "cache/muse-backend/audio/track.bin": "audio\n",
+            self.data / "muse-backend/playlists/library.json": '{"playlists": []}\n',
+            self.root / "config/paraelio/settings.ini": "[appearance]\nusePywal=true\n",
+        }
+        for path, contents in profile.items():
+            self.write(path, contents)
+
+        result = self.uninstall(self.launch_parent())
+        self.assertIn("Uninstalled", result.stdout)
+        self.assertFalse(self.installation.exists())
+        self.assertFalse((self.data / "applications/paraelio.desktop").exists())
+        self.assertFalse((self.data / "icons/hicolor/scalable/apps/paraelio.png").exists())
+        for path, contents in profile.items():
+            self.assertEqual(path.read_text(), contents)
+        self.assertEqual((self.root / "config/muse-backend/auth.json").read_text(), "preserve\n")
+        self.assertEqual((self.data / "muse-backend/downloads/audio").read_text(), "offline\n")
+        self.assertFalse((self.root / "restarted").exists())
+
+    def test_uninstall_rejects_a_running_instance(self):
+        lock = self.data / "paraelio-installation.lock"
+        with lock.open("w") as handle:
+            fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            result = self.uninstall(self.launch_parent(), check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("close Paraelio Music", result.stderr)
+        self.assertTrue((self.installation / "bin/paraelio").exists())
+
+    def test_uninstall_rejects_invalid_installation(self):
+        (self.installation / "paraelio.desktop").unlink()
+        with subprocess.Popen(["sleep", "5"]) as parent:
+            result = subprocess.run([HELPER, "uninstall", str(parent.pid)], env=self.env,
+                                    capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot be uninstalled", result.stderr)
+        self.assertTrue((self.installation / "bin/paraelio").exists())
+
+    def test_uninstall_rejects_an_unrelated_requester(self):
+        with subprocess.Popen(["sleep", "5"]) as parent:
+            result = subprocess.run([HELPER, "uninstall", str(parent.pid)], env=self.env,
+                                    capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("could not be verified", result.stderr)
+        self.assertTrue((self.installation / "bin/paraelio").exists())
+
+    def test_reinstall_after_uninstall_preserves_personal_data(self):
+        self.uninstall(self.launch_parent())
+        self.assertFalse(self.installation.exists())
+
+        fresh = self.root / "fresh"
+        self.bundle(fresh, "1.4.0")
+        self.run_command(fresh / "install.sh")
+        self.assertEqual(self.installed_version(), "Paraelio 1.4.0")
+        self.assertEqual((self.root / "config/muse-backend/auth.json").read_text(), "preserve\n")
+        self.assertEqual((self.data / "muse-backend/downloads/audio").read_text(), "offline\n")
+
     def test_migration_and_update_preserve_launcher_and_user_data(self):
         candidate = self.root / "new"
         self.bundle(candidate, "1.4.0")

@@ -449,6 +449,7 @@ ApplicationWindow {
         preferences: window.player.preferences
         appearance: window.appearance
         accent: window.accent
+        updater: window.updater
         onUpdatesRequested: {
             preferencesDialog.close()
             updateDialog.open()

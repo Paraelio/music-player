@@ -117,13 +117,13 @@ If you are upgrading from an older version of Paraelio or QuickMusic, follow the
 
 ## Uninstallation
 
-Close Paraelio Music and run:
+Open **Preferences → Installation → Uninstall** and confirm the operation.
 
-```sh
-"${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/install.sh" --uninstall
-```
+Paraelio Music will close and remove itself from your system. Your account,
+preferences, playback history and downloaded music will be preserved.
 
-Your account settings, sessions, history, downloads and cache are preserved.
+If the application cannot be opened or your version does not include this
+option, follow the [manual uninstallation guide](docs/TROUBLESHOOTING.md).
 
 ## Documentation
 

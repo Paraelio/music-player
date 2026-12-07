@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- Graphical uninstallation from **Preferences → Installation → Uninstall**, with explicit confirmation, graceful shutdown and preservation of personal data.
+- `uninstall` operation in `paraelio-updater`, serialised with update transactions and the installation runtime lock.
+
+### Changed
+
+- Uninstallation documentation now presents the graphical path first and keeps the terminal installer as a fallback.
+
 ## [1.6.2]
 
 This release improves desktop window management and simplifies account integration by removing the redundant Google Desktop OAuth and YouTube Data API v3 connection. Existing YouTube Music functionality remains available through the authenticated browser session.

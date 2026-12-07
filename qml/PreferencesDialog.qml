@@ -9,8 +9,10 @@ Dialog {
     required property PreferencesController preferences
     required property Appearance appearance
     required property color accent
+    property var updater: null
     signal updatesRequested()
     property bool confirmingClear: false
+    property bool confirmingUninstall: false
     readonly property bool editable: preferences.connected && preferences.loaded
         && !preferences.busy && !confirmingClear
     readonly property bool dirty: autoplay.checked !== preferences.autoplay
@@ -49,7 +51,10 @@ Dialog {
         readValues()
         preferences.load()
     }
-    onClosed: confirmingClear = false
+    onClosed: {
+        confirmingClear = false
+        confirmingUninstall = false
+    }
 
     Connections {
         target: dialog.preferences
@@ -78,11 +83,94 @@ Dialog {
             wrapMode: Text.WordWrap
         }
 
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.topMargin: 4
+            visible: dialog.updater !== null
+            text: qsTr("Instalação")
+            font.bold: true
+            wrapMode: Text.WordWrap
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            visible: dialog.updater !== null
+            text: dialog.updater ? qsTr("Paraelio Music · Versão %1").arg(dialog.updater.current) : ""
+            wrapMode: Text.WordWrap
+        }
+
         ActionButton {
             text: qsTr("Verificar atualizações")
             showLabel: true
             accent: dialog.accent
             onClicked: dialog.updatesRequested()
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: dialog.updater !== null && dialog.updater.uninstallSupported
+            spacing: 2
+
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: qsTr("Desinstalar aplicativo")
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: qsTr("Remova o Paraelio Music deste dispositivo.")
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                ActionButton {
+                    id: uninstallButton
+                    text: qsTr("Desinstalar")
+                    showLabel: true
+                    visible: !dialog.confirmingUninstall
+                    enabled: dialog.updater ? dialog.updater.canUninstall : false
+                    onClicked: {
+                        dialog.confirmingUninstall = true
+                        cancelUninstall.forceActiveFocus()
+                    }
+                }
+                ActionButton {
+                    id: cancelUninstall
+                    text: qsTr("Cancelar desinstalação")
+                    showLabel: true
+                    visible: dialog.confirmingUninstall
+                    onClicked: {
+                        dialog.confirmingUninstall = false
+                        uninstallButton.forceActiveFocus()
+                    }
+                }
+                ActionButton {
+                    text: qsTr("Confirmar desinstalação")
+                    showLabel: true
+                    visible: dialog.confirmingUninstall
+                    enabled: dialog.updater ? dialog.updater.canUninstall : false
+                    onClicked: {
+                        dialog.confirmingUninstall = false
+                        if (dialog.updater)
+                            dialog.updater.uninstall()
+                    }
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                visible: dialog.confirmingUninstall
+                text: qsTr("Desinstalar Paraelio Music? O aplicativo será encerrado e removido deste dispositivo. "
+                           + "Suas configurações, sessões, histórico e músicas baixadas serão preservados.")
+                wrapMode: Text.WordWrap
+            }
         }
 
         ColumnLayout {
