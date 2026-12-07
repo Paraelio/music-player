@@ -13,7 +13,7 @@ from pathlib import Path
 
 SAFE_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 SCHEMA_VERSION = 1
-KEY_NAMES = ("qt", "pip", "ccache")
+KEY_NAMES = ("qt", "pip", "ccache", "apt")
 # The release workflow installs the default linux desktop archive set (qtbase).
 # Change this token when the selected aqt archives or modules change so a
 # cached SDK is never reused with a different archive selection.
@@ -72,6 +72,15 @@ def cache_keys(repo: Path, platform: str, architecture: str) -> dict[str, str]:
     aqt = require_string(toolchain.get("aqtinstall"), "toolchain.aqtinstall")
     python = require_string(toolchain.get("python"), "toolchain.python")
     image = require_string(runner.get("image"), "runner.image")
+    packages = manifest.get("system_packages")
+    if (
+        not isinstance(packages, list)
+        or not packages
+        or not all(isinstance(item, str) and item for item in packages)
+    ):
+        raise CacheKeyError(
+            "system_packages must be a non-empty list of non-empty strings"
+        )
     require_platform(qt, "toolchain.qt")
     require_platform(aqt, "toolchain.aqtinstall")
     require_platform(python, "toolchain.python")
@@ -79,6 +88,9 @@ def cache_keys(repo: Path, platform: str, architecture: str) -> dict[str, str]:
     toolchain_lock = repo / "release/toolchain-requirements.txt"
     backend_lock = repo / "release/backend-requirements.txt"
     prefix = f"{platform}-{architecture}-{image}-v{SCHEMA_VERSION}"
+    package_digest = hashlib.sha256(
+        "\n".join(sorted(packages)).encode("utf-8")
+    ).hexdigest()[:32]
     return {
         "qt": (
             f"qt-{prefix}-{qt}-{aqt}-{QT_ARCHIVES}-"
@@ -92,6 +104,9 @@ def cache_keys(repo: Path, platform: str, architecture: str) -> dict[str, str]:
         # environment. It deliberately excludes the manifest digest so entries
         # survive across releases and unchanged objects can be reused.
         "ccache": f"ccache-{prefix}-qt{qt}",
+        # Only the downloaded package archives are cached, keyed by the pinned
+        # package list. APT indexes stay mutable and are always refreshed.
+        "apt": f"apt-{prefix}-{package_digest}",
     }
 
 
