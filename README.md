@@ -65,7 +65,7 @@ Explore personalized recommendations, browse your library or search for a track.
 ## Runtime requirements
 
 - Linux x86_64.
-- Qt 6.8.3 or newer for v1.6.4, with the required QML modules and Wayland or X11 platform support.
+- Qt 6.8.3 or newer for v1.6.5, with the required QML modules and Wayland or X11 platform support.
 - System libarchive and `libmpv.so.2`.
 - GNU coreutils, a shell and `tar`.
 - `curl` for automatic installation.
@@ -75,10 +75,10 @@ Installation and removal have been tested on Arch Linux. Compatibility with othe
 
 ### Manual installation
 
-Download the archive and its SHA-256 checksum from [GitHub Releases](https://github.com/Paraelio/music-player/releases/latest). For example, using version 1.6.4:
+Download the archive and its SHA-256 checksum from [GitHub Releases](https://github.com/Paraelio/music-player/releases/latest). For example, using version 1.6.5:
 
 ```sh
-archive=paraelio-1.6.4-linux-x86_64.tar.gz
+archive=paraelio-1.6.5-linux-x86_64.tar.gz
 sha256sum -c "$archive.sha256" &&
   tar -xzf "$archive" &&
   ./paraelio-linux/install.sh

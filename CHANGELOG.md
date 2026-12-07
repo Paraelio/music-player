@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.6.5]
+
+This release adds persistent diagnostics for the application, managed backend and updater.
+
 ### Added
 
 - Persistent application, managed backend and updater diagnostics under `${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/logs/`, with severity filtering, bounded rotation, retention and redaction of credentials before writing or forwarding.
