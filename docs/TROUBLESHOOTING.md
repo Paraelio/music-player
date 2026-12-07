@@ -41,6 +41,15 @@ installation in place when possible and records a diagnostic at
 windows and retry after resolving the reported problem. Do not delete the
 installation directory while an update or another instance is running.
 
+## Update or uninstall finished but the application did not reopen
+
+If an update or uninstall transaction completes but Paraelio Music cannot be
+relaunched automatically, open it manually from the application menu or the
+installed launcher. The next start shows a notice explaining whether the
+installation succeeded, rolled back or failed. The technical diagnostic is in
+`${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/logs/paraelio.log`; the pending
+notice is stored in `paraelio/relaunch-failure` beside it until consumed.
+
 ## Backend does not connect
 
 The packaged player normally starts its bundled backend automatically.
