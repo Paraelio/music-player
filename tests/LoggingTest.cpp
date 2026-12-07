@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -29,6 +30,7 @@ private slots:
     void splitsProcessOutput();
     void capturesSubprocessOutput();
     void defaultDirectoryHonorsXdgStateHome();
+    void stopsForwardingAfterShutdown();
 
 private:
     QString contents(const QString &path) const;
@@ -230,6 +232,29 @@ void LoggingTest::defaultDirectoryHonorsXdgStateHome()
         qunsetenv("XDG_STATE_HOME");
     else
         qputenv("XDG_STATE_HOME", previous);
+}
+
+void LoggingTest::stopsForwardingAfterShutdown()
+{
+    const auto previous = qgetenv("XDG_STATE_HOME");
+    qputenv("XDG_STATE_HOME", m_dir->path().toUtf8());
+    const auto restore = qScopeGuard([previous] {
+        if (previous.isEmpty())
+            qunsetenv("XDG_STATE_HOME");
+        else
+            qputenv("XDG_STATE_HOME", previous);
+    });
+    Logging::initialize();
+    Logging::installQtMessageHandler();
+    Logging::shutdown();
+    // Qt keeps its message handler installed while static objects are
+    // destroyed, after the logger itself is gone. Late messages must be
+    // dropped instead of recreating or touching the logger.
+    qWarning("late Qt message after logging shutdown");
+    Logging::write(Logging::Level::Warning, Logging::Component::Application,
+                   QStringLiteral("late write after logging shutdown"));
+    const auto path = QDir(m_dir->path()).filePath(QStringLiteral("paraelio/logs/paraelio.log"));
+    QVERIFY(!contents(path).contains(QStringLiteral("logging shutdown")));
 }
 
 QTEST_GUILESS_MAIN(LoggingTest)
