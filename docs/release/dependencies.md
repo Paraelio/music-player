@@ -116,6 +116,12 @@ contains private backend sources or build products. The key inputs,
 invalidation rules, compiler-cache settings and measurement method are
 documented in [`performance.md`](performance.md).
 
+`scripts/install-release-dependencies.sh` installs `system_packages` and
+`scripts/install-qt.sh` installs `toolchain.qt`; both read the manifest and fall
+back to the normal install on a cache miss. The build and verification jobs
+restore the caches through the `setup-release-environment` composite action
+described in [`architecture.md`](architecture.md).
+
 ## Updating the legacy verification baseline
 
 `verification.legacy_version` selects the published release used by the
