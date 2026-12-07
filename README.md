@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/banner.svg" alt="Paraelio Music banner" width="100%">
+
 # Paraelio Music
 
 **A native YouTube Music player for Linux.**
