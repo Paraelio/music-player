@@ -1,0 +1,74 @@
+name: Set up the release environment
+description: Install the pinned Python version and restore the release dependency caches.
+
+inputs:
+  compiler-cache:
+    description: Restore the compiler cache in addition to the dependency caches.
+    required: false
+    default: 'false'
+
+outputs:
+  qt-cache-hit:
+    description: Whether the Qt SDK was restored from the cache.
+    value: ${{ steps.qt-cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Point the caches at the runner temp directory
+      shell: bash
+      env:
+        COMPILER_CACHE: ${{ inputs.compiler-cache }}
+      run: |
+        {
+          echo "PIP_CACHE_DIR=$RUNNER_TEMP/pip-cache"
+          if [[ $COMPILER_CACHE == 'true' ]]; then
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+          fi
+        } >> "$GITHUB_ENV"
+
+    - name: Set up Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      with:
+        python-version: '3.12.16'
+
+    - name: Compute dependency cache keys
+      id: cache-keys
+      shell: bash
+      run: |
+        python3 scripts/release_cache_keys.py \
+          --platform "$RUNNER_OS" --architecture "$RUNNER_ARCH" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the Qt SDK
+      id: qt-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/qt
+        key: ${{ steps.cache-keys.outputs.qt }}
+
+    - name: Restore the pip download cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/pip-cache
+        key: ${{ steps.cache-keys.outputs.pip }}
+
+    - name: Restore the downloaded system packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/apt-archives
+        key: ${{ steps.cache-keys.outputs.apt }}
+
+    - name: Restore the compiler cache
+      if: ${{ inputs.compiler-cache == 'true' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/ccache
+        # A unique key per run keeps the entry writable, while the shared
+        # prefix restores the most recent compiler cache.
+        key: ${{ steps.cache-keys.outputs.ccache }}-${{ github.run_id }}
+        restore-keys: |
+          ${{ steps.cache-keys.outputs.ccache }}-
