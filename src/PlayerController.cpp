@@ -1,5 +1,6 @@
 #include "PlayerController.h"
 #include "BackendExtraction.h"
+#include "Logging.h"
 
 #include <QJsonDocument>
 #include <QStringList>
@@ -200,17 +201,25 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
 
     // The one-file backend runs under a bootloader. Isolate both processes for forced shutdown.
     m_backend.setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
-    m_backend.setStandardOutputFile(QProcess::nullDevice());
+    connect(&m_backend, &QProcess::readyReadStandardOutput, this, [this] {
+        Logging::writeProcessOutput(Logging::Component::Backend, m_backend.readAllStandardOutput());
+    });
     connect(&m_backend, &QProcess::readyReadStandardError, this, [this] {
-        m_backendDiagnostic = (m_backendDiagnostic + m_backend.readAllStandardError()).right(4096);
+        const auto output = m_backend.readAllStandardError();
+        m_backendDiagnostic = (m_backendDiagnostic + output).right(4096);
+        Logging::writeProcessOutput(Logging::Component::Backend, output, Logging::Level::Warning);
     });
     connect(&m_backend, &QProcess::started, this, [this] {
+        Logging::write(Logging::Level::Info, Logging::Component::Backend,
+                       QStringLiteral("managed backend started (pid %1)").arg(m_backend.processId()));
         if (m_shuttingDown)
             m_backend.terminate();
     });
     connect(&m_backend, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart)
             return;
+        Logging::write(Logging::Level::Critical, Logging::Component::Backend,
+                       QStringLiteral("managed backend failed to start: %1").arg(m_backend.errorString()));
         m_backendStartup.stop();
         if (m_shuttingDown)
             emit shutdownFinished();
@@ -222,6 +231,14 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
         m_backendStop.stop();
         const bool restart = std::exchange(m_restartingBackend, false);
         const auto diagnostic = std::exchange(m_backendDiagnostic, {}) + m_backend.readAllStandardError();
+        Logging::write(m_shuttingDown ? Logging::Level::Info : Logging::Level::Warning,
+                       Logging::Component::Backend,
+                       QStringLiteral("managed backend finished: exit=%1 status=%2%3")
+                           .arg(exitCode)
+                           .arg(status == QProcess::NormalExit ? QStringLiteral("normal")
+                                                              : QStringLiteral("crashed"),
+                                diagnostic.trimmed().isEmpty()
+                                    ? QString() : QStringLiteral(" diagnostic=%1").arg(QString::fromUtf8(diagnostic))));
         if (m_shuttingDown)
             emit shutdownFinished();
         else if (restart) {
@@ -239,6 +256,7 @@ void PlayerController::start()
     if (m_started)
         return;
     m_started = true;
+    Logging::write(Logging::Level::Info, Logging::Component::Application, QStringLiteral("connecting to backend"));
     poll();
 }
 
@@ -246,6 +264,7 @@ void PlayerController::retryConnection()
 {
     if (!m_retryRequired || m_shuttingDown)
         return;
+    Logging::write(Logging::Level::Info, Logging::Component::Backend, QStringLiteral("retrying backend connection"));
     m_backendStarts = 0;
     m_backoffMs = InitialBackoff;
     m_retryRequired = false;
@@ -262,6 +281,7 @@ void PlayerController::shutdown()
     ++m_epoch;
     m_retry.stop();
     m_backendStartup.stop();
+    Logging::write(Logging::Level::Info, Logging::Component::Application, QStringLiteral("shutting down"));
     if (m_backend.state() == QProcess::NotRunning) {
         emit shutdownFinished();
         return;
@@ -285,6 +305,7 @@ bool PlayerController::restartManagedBackend()
     m_restartingBackend = true;
     m_backendStarts = 0;
     m_backoffMs = InitialBackoff;
+    Logging::write(Logging::Level::Info, Logging::Component::Backend, QStringLiteral("restarting managed backend"));
     reconnect(tr("Reiniciando o paraelio-backend incluído…"));
     stopManagedBackend();
     return true;
@@ -293,12 +314,16 @@ bool PlayerController::restartManagedBackend()
 void PlayerController::killBackend()
 {
     const auto pid = static_cast<pid_t>(m_backend.processId());
+    Logging::write(Logging::Level::Warning, Logging::Component::Backend,
+                   QStringLiteral("killing managed backend process group %1").arg(pid));
     if (pid > 0 && ::kill(-pid, SIGKILL) != 0)
         m_backend.kill();
 }
 
 void PlayerController::incompatibleBackend()
 {
+    Logging::write(Logging::Level::Critical, Logging::Component::Backend,
+                   QStringLiteral("backend replied with an incompatible protocol"));
     if (m_backend.state() == QProcess::NotRunning)
         m_externalBackend = true;
     m_backendStartup.stop();
@@ -325,14 +350,21 @@ void PlayerController::poll()
             } else if (reply.failure == Reply::Unavailable && !m_backendPath.isEmpty()
                        && !m_externalBackend && m_backend.state() == QProcess::NotRunning) {
                 if (m_backendStarts >= MaxBackendStarts) {
+                    Logging::write(Logging::Level::Critical, Logging::Component::Backend,
+                                   QStringLiteral("managed backend did not become available after %1 starts")
+                                       .arg(MaxBackendStarts));
                     reconnect(tr("O paraelio-backend incluído não ficou disponível após várias tentativas."), true);
                 } else {
                     auto environment = QProcessEnvironment::systemEnvironment();
                     if (!setBackendExtractionEnvironment(environment)) {
+                        Logging::write(Logging::Level::Critical, Logging::Component::Backend,
+                                       QStringLiteral("backend extraction cache is unavailable"));
                         reconnect(tr("O cache para extrair o paraelio-backend está indisponível ou sem espaço."), true);
                         return;
                     }
                     m_backend.setProcessEnvironment(environment);
+                    Logging::write(Logging::Level::Info, Logging::Component::Backend,
+                                   QStringLiteral("starting managed backend: %1").arg(m_backendPath));
                     reconnect(tr("Iniciando o paraelio-backend incluído…"));
                     ++m_backendStarts;
                     m_backendStartup.start(BackendStartupTimeout);
@@ -473,6 +505,10 @@ void PlayerController::reconnect(const QString &error, bool retryRequired)
     m_refreshPending = m_forceQueue = false;
     m_connectionError = error;
     m_retryRequired = retryRequired;
+    Logging::write(retryRequired ? Logging::Level::Warning : Logging::Level::Info,
+                   Logging::Component::Backend,
+                   retryRequired ? QStringLiteral("connection requires attention: %1").arg(error)
+                                 : QStringLiteral("reconnecting: %1").arg(error));
     if (m_busy)
         emit notice(tr("Confira a reprodução e a fila após reconectar, antes de repetir a ação."));
     setBusy(false);
