@@ -1,4 +1,5 @@
 #include "Appearance.h"
+#include "Logging.h"
 #include "PlayerController.h"
 #include "UpdateController.h"
 #include "UpdateInstall.h"
@@ -45,6 +46,8 @@ int main(int argc, char *argv[])
     uninstallResultOption.setFlags(QCommandLineOption::HiddenFromHelp);
     parser.addOptions({socketOption, fullscreenOption, probeOption, resultOption, uninstallResultOption});
     parser.process(app);
+    Logging::initialize();
+    Logging::installQtMessageHandler();
 
     if (QFontDatabase::hasFamily("Noto Sans"))
         QGuiApplication::setFont(QFont("Noto Sans"));
@@ -55,6 +58,9 @@ int main(int argc, char *argv[])
         backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(PARAELIO_BACKEND_PATH));
 #endif
     const bool probing = parser.isSet(probeOption);
+    Logging::write(probing ? Logging::Level::Debug : Logging::Level::Info,
+                   Logging::Component::Application,
+                   QStringLiteral("Paraelio %1 starting").arg(app.applicationVersion()));
     const auto installRoot = updateInstallationRoot();
     auto eligibility = UpdateEligibility::UnmanagedExecutable;
     if (!probing) {
@@ -69,7 +75,8 @@ int main(int argc, char *argv[])
     }
     const bool managed = eligibility == UpdateEligibility::Eligible;
     if (managed && lockUpdateInstallation(false) == -1) {
-        QTextStream(stderr) << "Paraelio Music is being updated or its installation lock is unavailable.\n";
+        Logging::write(Logging::Level::Critical, Logging::Component::Application,
+                       QStringLiteral("Paraelio Music is being updated or its installation lock is unavailable."));
         return 1;
     }
     UpdateController updater(eligibility);
