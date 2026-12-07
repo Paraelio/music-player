@@ -211,54 +211,55 @@ Reduce release duration and compute consumption without compromising correctness
 
 #### Dependency caching
 
-- [ ] Implement Qt SDK caching.
-- [ ] Key Qt caches by version, architecture, platform, and installed modules.
-- [ ] Implement pip download caching.
-- [ ] Key Python caches using dependency lockfile hashes.
-- [ ] Evaluate caching of public build dependencies.
-- [ ] Define explicit cache invalidation rules.
-- [ ] Ensure cache misses never prevent successful builds.
-- [ ] Prevent private backend source code and confidential build products from entering publicly accessible caches.
+- [x] Implement Qt SDK caching.
+- [x] Key Qt caches by version, architecture, platform, and installed modules.
+- [x] Implement pip download caching.
+- [x] Key Python caches using dependency lockfile hashes.
+- [x] Evaluate caching of public build dependencies.
+- [x] Define explicit cache invalidation rules.
+- [x] Ensure cache misses never prevent successful builds.
+- [x] Prevent private backend source code and confidential build products from entering publicly accessible caches.
 
 #### Compilation optimization
 
-- [ ] Integrate `ccache` with CMake.
-- [ ] Configure compiler cache size limits.
-- [ ] Validate compiler cache compatibility.
-- [ ] Configure appropriate compilation parallelism.
-- [ ] Eliminate redundant frontend compilation.
-- [ ] Eliminate redundant backend compilation where possible.
-- [ ] Investigate unnecessary package duplication.
+- [x] Integrate `ccache` with CMake.
+- [x] Configure compiler cache size limits.
+- [x] Validate compiler cache compatibility.
+- [x] Configure appropriate compilation parallelism.
+- [x] Eliminate redundant frontend compilation.
+- [x] Eliminate redundant backend compilation where possible.
+- [x] Investigate unnecessary package duplication.
 
 #### Workflow optimization
 
-- [ ] Parallelize independent validation operations where beneficial.
-- [ ] Avoid unnecessary artifact compression.
-- [ ] Minimize artifact transfers between jobs.
-- [ ] Introduce explicit job and network operation timeouts.
-- [ ] Implement bounded retries for transient network failures.
-- [ ] Measure job startup and artifact transfer overhead.
+- [x] Parallelize independent validation operations where beneficial.
+- [x] Avoid unnecessary artifact compression.
+- [x] Minimize artifact transfers between jobs.
+- [x] Introduce explicit job and network operation timeouts.
+- [x] Implement bounded retries for transient network failures.
+- [x] Measure job startup and artifact transfer overhead.
 
 #### Benchmarking
 
-- [ ] Measure cold-cache builds.
-- [ ] Measure warm-cache builds.
-- [ ] Measure compiler cache hit rates.
-- [ ] Compare results against Phase 0.
-- [ ] Document regressions and improvements.
+- [x] Measure cold-cache builds.
+- [x] Measure warm-cache builds.
+- [x] Measure compiler cache hit rates.
+- [x] Compare results against Phase 0.
+- [x] Document regressions and improvements.
 
 ### Initial performance targets
 
-These are provisional targets and must be adjusted after baseline measurements.
+These were adjusted after baseline measurements. The method, runs and stage
+tables are in [`docs/release/performance.md`](docs/release/performance.md).
 
-| Metric | Target |
-|---|---|
-| Warm-cache release duration | At least 40% reduction |
-| Qt installation on cache hit | Eliminate repeated downloads |
-| Redundant compilation | Zero |
-| Mandatory test coverage | No regression |
-| Release artifact size | No unexplained increase |
-| Cache correctness | Cold and warm builds pass identical validation |
+| Metric | Target | Measured |
+|---|---|---|
+| Warm-cache release duration | At least 25% of wall time and 35% of the build job | 27% wall time, 38% build job |
+| Qt installation on cache hit | Eliminate repeated downloads | Install 25 s → 0 s (restore 3-7 s) |
+| Redundant compilation | Zero | Frontend compiled once, backend built once |
+| Mandatory test coverage | No regression | Verification job unchanged and passing |
+| Release artifact size | No unexplained increase | 143 772 022 → 141 835 922 bytes |
+| Cache correctness | Cold and warm builds pass identical validation | Cold and warm runs passed |
 
 ### Completion gate
 

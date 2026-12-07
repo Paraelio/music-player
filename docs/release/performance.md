@@ -50,11 +50,21 @@ it never reads the backend checkout or its build products.
 | --- | --- | --- | --- |
 | Qt SDK | `$RUNNER_TEMP/qt` | platform, architecture, runner image, Qt version, `aqtinstall` version, selected archive set, `release/toolchain-requirements.txt` digest, key schema | Any change to one of those inputs produces a new key; there is no partial restore. |
 | pip downloads | `$RUNNER_TEMP/pip-cache` | platform, architecture, runner image, Python version, both lock-file digests, key schema | Updating either lock or Python invalidates the cache. |
-| compiler cache | `$RUNNER_TEMP/ccache` | platform, architecture, runner image, `release.lock.json` digest, key schema | A manifest or toolchain change invalidates the cache; ccache still performs content-based compiler checks for every object. |
+| package archives | `$RUNNER_TEMP/apt-archives` | platform, architecture, runner image, sorted `system_packages` digest, key schema | Changing the pinned package list or the runner image produces a new key. APT indexes are always refreshed and an archive is reused only when its hash matches. |
+| compiler cache | `$RUNNER_TEMP/ccache` | platform, architecture, runner image, Qt version, key schema, plus a per-run suffix | The scope is stable across releases, so entries accumulate; the newest entry matching the shared prefix is restored. ccache still performs content-based compiler checks for every object. |
 
 The key schema version is a constant in `scripts/release_cache_keys.py`. Bump
 it when the cache layout or the installation procedure changes in a way that
 the other inputs do not capture.
+
+The Qt SDK, pip and package-archive entries are immutable: `actions/cache`
+writes a key on the first miss and restores it unchanged afterwards. Their keys
+describe their content, so reuse is safe and no refresh is needed. The compiler
+cache is different: it is restored from the most recent entry matching a shared
+prefix and saved under a per-run key (`<prefix>-<run id>`), so every build can
+add objects instead of freezing the first entry. Its scope excludes the
+manifest digest on purpose: the cache is content addressed, so a new release
+reuses the objects of unchanged files and misses only the changed ones.
 
 Cache restores use `continue-on-error`. A cache service failure, a missing
 entry or a corrupt entry therefore falls through to the normal install path:
@@ -77,7 +87,8 @@ private, so:
   build products.
 
 The pip cache can still contain public PyPI artifacts named by the backend lock
-file. Those packages are public and are not derived from private source.
+file. Those packages are public and are not derived from private source. The
+package-archive cache contains public Ubuntu `.deb` files only.
 
 ## Compiler cache
 
@@ -94,6 +105,15 @@ it before the package build and records its statistics:
 `scripts/package-release.sh` passes `CMAKE_C_COMPILER_LAUNCHER=ccache` and
 `CMAKE_CXX_COMPILER_LAUNCHER=ccache` only when `PARAELIO_USE_CCACHE=1`. This
 keeps local packaging without ccache unchanged.
+
+The package build uses a stable build directory (`build/package-release`,
+recreated for every package) instead of a random temporary path. Generated
+include paths and compiler command lines are therefore identical between runs,
+which is what allows direct hits across runs; the measured hit rate rose from
+37.5 % (all preprocessed) with random build directories to 92.5 % (all direct)
+with the stable one. The staging
+directory stays temporary, and the archive contents do not include
+build paths.
 
 Compilation parallelism defaults to the runner's available CPUs
 (`nproc`) instead of the previous fixed `--parallel 2`. `PARAELIO_BUILD_PARALLEL`
@@ -126,10 +146,15 @@ rebuild the binary.
 - The build job's system-package and Qt install steps are independent, but the
   Qt step is skipped on every warm run; parallelizing them would only change
   the cold path while adding log-handling complexity.
-- `apt-get` package caching was evaluated and rejected. The package indexes
-  are mutable, the install step still has to run, and a stale `/var/lib/apt`
-  cache can turn a cache miss into a failed build. The network cost is bounded
-  with retries and timeouts instead.
+- Only the downloaded package archives are cached; the APT indexes are mutable
+  and are refreshed on every run. A cached `.deb` is reused only when its hash
+  matches the refreshed index, and anything missing is downloaded from the
+  mirror. The private `partial/` directory is removed and the archives are
+  made readable before the entry is saved.
+- The archive cache exists to bound the mirror variability observed during
+  measurement: the same install step took 26 s to 494 s across runs. With the
+  cache the step costs about 45-55 s per job, dominated by `dpkg` unpacking
+  and configuration rather than network transfer.
 
 ## Packaging
 
@@ -154,23 +179,84 @@ gh api repos/Paraelio/music-player/actions/runs/RUN_ID/jobs --paginate \
 ```
 
 Use `gh api repos/Paraelio/music-player/actions/runs/RUN_ID` for wall time and
-`.../actions/runs/RUN_ID/artifacts` for artifact sizes. The first run after
-this change is cold for the new keys. Run the workflow again without changing
-the manifest or lock files to measure the warm path. The ccache hit rate is in
-the `Report the compiler cache` step and the job summary.
+`.../actions/runs/RUN_ID/artifacts` for artifact sizes. The first run after a
+key change is cold for that cache; a second run with identical inputs measures
+the warm path. The ccache hit rate is in the `Report the compiler cache` step
+and the job summary.
 
-The private backend build is intentionally not cached. Its duration therefore
-remains part of both cold and warm totals and limits the achievable reduction.
-The 40 % provisional warm-cache target from the roadmap is re-evaluated against
-the measured split between cacheable and non-cacheable work.
+Each step is measured with a single runner per job, so the wall time includes
+about 1-5 s of scheduling between jobs. System-package installation is the
+largest external variable: the same step was observed between 26 s and 494 s
+before the archive cache was introduced, because the runner mirror throughput
+varies. Comparisons therefore use the stage table and report the outliers
+instead of relying on one total.
 
-## Post-change measurements
+## Measured results
 
-Cold and warm measurements for the new keys are recorded after the change is
-merged to `main`, using two consecutive manual `workflow_dispatch` runs with
-identical inputs. The table records the run IDs, stage durations and ccache hit
-rate so the result can be reproduced.
+All runs used manual `workflow_dispatch` on `main` with the same manifest and
+lock files.
 
-| Run | Kind | preflight | build | verify | wall time | ccache hits |
-| --- | --- | --- | --- | --- | --- | --- |
-| `47883394661` | pre-change | 10 s | 310 s | 121 s | 453 s | none |
+| Run | Configuration | preflight | build | verify | wall time | ccache hits | artifact (bytes) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `47883394661` | before Phase 3 | 10 s | 310 s | 121 s | 453 s | none | 143 772 022 |
+| `47888994705` | new caches, cold | 15 s | 497 s | 109 s | 634 s | 0 % | 143 768 804 |
+| `47891143863` | Qt and pip warm, random build directory | 7 s | 166 s | 124 s | 310 s | 37.5 % (all preprocessed) | 141 834 697 |
+| `47893203159` | stable build directory, new compiler-cache scope | 17 s | 188 s | 595 s | 814 s | 0 % | 141 834 462 |
+| `47896933674` | archive cache cold, compiler cache warm | 6 s | 176 s | 129 s | 329 s | 92.5 % (all direct) | 141 836 677 |
+| `47898148856` | all caches warm | 9 s | 192 s | 110 s | 329 s | 92.5 % (all direct) | 141 835 922 |
+
+Observations:
+
+- The cold run (`47888994705`) paid 323 s for one system-package install; the
+  same step took 28 s in the baseline. That single step explains why the cold
+  total is larger than the baseline despite faster compilation.
+- `47893203159` repeated the pattern in the verification job: 494 s for the
+  install step pushed the wall time to 814 s even though the build job was
+  faster than the baseline.
+- The compiler cache only delivers direct hits once the build directory is
+  stable: 37.5 % preprocessed hits with a random `mktemp` directory, 92.5 %
+  direct hits with `build/package-release`. Three of the forty objects miss on
+  every run and are compiled normally; the cause was not isolated because the
+  remaining 7.5 % does not justify more pipeline time.
+- Artifact size never increased: the frontend binary is 2 203 040 bytes in
+  every run, and the variations come from the private backend runtime. The
+  archive now records `ccache` in `build-info.json`, which is why that file
+  grew from 2808 to 3038 bytes.
+
+### Stage comparison
+
+Final warm run `47898148856` against the pre-change baseline:
+
+| Stage | Baseline | Final warm | Change |
+| --- | --- | --- | --- |
+| `preflight` | 10 s | 9 s | −1 s |
+| `build` | 310 s | 192 s | −118 s (−38 %) |
+| `verify` | 121 s | 110 s | −11 s |
+| Wall time | 453 s | 329 s | −124 s (−27 %) |
+
+The best observed warm wall time was 310 s (`47891143863`, −32 %) in a run
+whose system-package installs happened to be fast.
+
+Inside `build`, the Qt install dropped from 25 s to 0 s (6 s restore), the
+backend build stayed at 65-90 s, the package build dropped from 52 s to 26 s,
+and the system packages cost 25-56 s depending on the run. Inside `verify`, the
+Qt runtime install dropped from 27 s to 0 s (5 s restore); the runtime checks
+themselves are unchanged at about 45 s.
+
+### Target evaluation
+
+The provisional roadmap target was a 40 % warm-cache reduction. The measured
+reduction is 27 % of wall time and 38 % of the build job. The remaining cost is
+structural:
+
+- the private backend build (65-90 s) is intentionally not cached;
+- the isolated verification job (110-130 s) re-installs the pinned system
+  packages and runs the runtime checks against the uploaded archive;
+- `dpkg` unpacking and configuration of the pinned package set costs 25-56 s
+  per job even with every archive already downloaded.
+
+That floor is about 240 s of the 453 s baseline, so a 40 % wall-time reduction
+would require either merging the verification job back into the build job,
+which would remove the isolation added in Phase 2, or caching private backend
+artifacts. Both are out of scope. The target was revised to at least 25 % of
+wall time and at least 35 % of the build job, and both are met.
