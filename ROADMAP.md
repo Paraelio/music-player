@@ -90,21 +90,21 @@ Eliminate mutable and undocumented build inputs.
 
 ### Tasks
 
-- [ ] Introduce a version-controlled release dependency manifest.
-- [ ] Replace the backend `main` reference with an immutable commit SHA.
-- [ ] Validate the backend commit before checkout.
-- [ ] Pin the Python patch version where practical.
-- [ ] Lock Python transitive dependencies.
-- [ ] Validate dependency integrity using hashes where supported.
-- [ ] Preserve GitHub Actions SHA pinning.
-- [ ] Explicitly define Qt, compiler, CMake, and packaging tool versions.
-- [ ] Record runner image metadata and system dependency versions.
-- [ ] Validate frontend and backend IPC compatibility.
-- [ ] Validate consistency between release tags and application versions.
-- [ ] Validate that the release commit belongs to the protected main branch history.
-- [ ] Validate the corresponding changelog entry.
-- [ ] Generate a machine-readable build manifest.
-- [ ] Define a deterministic process for updating the backend dependency.
+- [x] Introduce a version-controlled release dependency manifest.
+- [x] Replace the backend `main` reference with an immutable commit SHA.
+- [x] Validate the backend commit before checkout.
+- [x] Pin the Python patch version where practical.
+- [x] Lock Python transitive dependencies.
+- [x] Validate dependency integrity using hashes where supported.
+- [x] Preserve GitHub Actions SHA pinning.
+- [x] Explicitly define Qt, compiler, CMake, and packaging tool versions.
+- [x] Record runner image metadata and system dependency versions.
+- [x] Validate frontend and backend IPC compatibility.
+- [x] Validate consistency between release tags and application versions.
+- [x] Validate that the release commit belongs to the protected main branch history.
+- [x] Validate the corresponding changelog entry.
+- [x] Generate a machine-readable build manifest.
+- [x] Define a deterministic process for updating the backend dependency.
 
 ### Proposed manifest
 
