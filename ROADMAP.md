@@ -281,22 +281,22 @@ Separate orchestration from implementation and establish reusable release infras
 
 ### Tasks
 
-- [ ] Extract complex inline shell logic into version-controlled scripts.
-- [ ] Define explicit interfaces for release scripts.
-- [ ] Add local execution support.
-- [ ] Introduce reusable workflows where independent jobs are required.
-- [ ] Introduce composite actions where environment setup is duplicated.
-- [ ] Centralize dependency resolution.
-- [ ] Centralize artifact naming conventions.
-- [ ] Centralize release manifest generation.
-- [ ] Centralize release validation.
-- [ ] Separate build, verification, and publication responsibilities.
-- [ ] Preserve explicit permissions at each job boundary.
-- [ ] Add static validation using `actionlint`.
-- [ ] Add shell validation using `ShellCheck`.
-- [ ] Add automated tests for extracted scripts.
-- [ ] Remove obsolete workflow implementations.
-- [ ] Document the resulting architecture.
+- [x] Extract complex inline shell logic into version-controlled scripts.
+- [x] Define explicit interfaces for release scripts.
+- [x] Add local execution support.
+- [x] Introduce reusable workflows where independent jobs are required.
+- [x] Introduce composite actions where environment setup is duplicated.
+- [x] Centralize dependency resolution.
+- [x] Centralize artifact naming conventions.
+- [x] Centralize release manifest generation.
+- [x] Centralize release validation.
+- [x] Separate build, verification, and publication responsibilities.
+- [x] Preserve explicit permissions at each job boundary.
+- [x] Add static validation using `actionlint`.
+- [x] Add shell validation using `ShellCheck`.
+- [x] Add automated tests for extracted scripts.
+- [x] Remove obsolete workflow implementations.
+- [x] Document the resulting architecture.
 
 ### Proposed repository structure
 
@@ -367,6 +367,36 @@ Publish release
        v
 Post-publication audit
 ```
+
+### Outcome
+
+Phase 4 shipped in four pull requests:
+
+| Change | Pull request |
+| --- | --- |
+| Ten inline workflow steps moved to versioned scripts with explicit arguments and local execution. | #72 |
+| Verification job paths corrected after the extraction. | #73 |
+| Shared environment setup extracted into the `setup-release-environment` composite action. | #75 |
+| Pull-request CI running the Python suite, `actionlint` and ShellCheck. | #74 |
+
+- `release.yml` went from 496 to 284 lines and now only checks out sources,
+  passes values between jobs, moves the artifact and calls scripts.
+- `tests/test_release_scripts.py` adds 27 tests that run every extracted script
+  with temporary repositories and fake `gh`, `aqt`, `apt-get`, `ccache`, `gcc`,
+  `ldd` and `python` command lines. The full Python suite has 108 tests.
+- `docs/release/architecture.md` records job boundaries, permissions, script
+  ownership of names, manifests and validation, the artifact flow and local
+  execution examples.
+- Build and verification remain separate jobs instead of `workflow_call`
+  workflows: they are sequential, exchange an artifact and have different
+  setup, so reusable workflows would add inputs and outputs without allowing
+  either stage to run independently. `publish` is already isolated by
+  permissions and condition, and `verify-release.sh` can run outside the
+  workflow.
+- Scripts stay in the flat `scripts/` directory instead of the illustrative
+  `scripts/release/` tree. Existing workflow, documentation and test references
+  already point there, so moving them would add churn without a functional
+  gain.
 
 ### Completion gate
 

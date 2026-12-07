@@ -117,7 +117,15 @@ the release job runs the full Python suite before building.
 
 ## Static validation
 
-Before merging a workflow change, run:
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+1. `python -m unittest discover -s tests -v`, which covers the release scripts,
+   publisher and retry helpers;
+2. `actionlint` against every workflow;
+3. ShellCheck against `scripts/*.sh`.
+
+Both linters use container images pinned by digest. The same checks can be run
+locally:
 
 ```sh
 docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint
