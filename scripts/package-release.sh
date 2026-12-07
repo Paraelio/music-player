@@ -31,9 +31,27 @@ work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 stage="$work_dir/paraelio-linux"
 
+parallel=${PARAELIO_BUILD_PARALLEL:-$(nproc)}
+if [[ ! $parallel =~ ^[1-9][0-9]*$ ]]; then
+    echo "PARAELIO_BUILD_PARALLEL must be a positive integer." >&2
+    exit 2
+fi
+launcher_options=()
+if [[ ${PARAELIO_USE_CCACHE:-0} == 1 ]]; then
+    if ! command -v ccache >/dev/null 2>&1; then
+        echo "PARAELIO_USE_CCACHE=1 requires ccache in PATH." >&2
+        exit 1
+    fi
+    launcher_options+=(
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache
+        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+    )
+fi
+
 cmake -S "$source_dir" -B "$work_dir/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_BINDIR=bin -DMUSE_BACKEND_DIR="$backend_dir"
-cmake --build "$work_dir/build" --parallel 2
+    -DCMAKE_INSTALL_BINDIR=bin -DMUSE_BACKEND_DIR="$backend_dir" \
+    "${launcher_options[@]}"
+cmake --build "$work_dir/build" --parallel "$parallel"
 cmake --install "$work_dir/build" --prefix "$stage"
 
 app_version=$(QT_QPA_PLATFORM=offscreen "$stage/bin/paraelio" --version)
