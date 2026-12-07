@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.6.6]
+
+This release handles a failed automatic relaunch after update or uninstall transactions.
+
 ### Fixed
 
 - Detect a failed automatic relaunch after an update or uninstall transaction, keep the installation outcome unchanged, persist the diagnostic and show manual recovery instructions the next time Paraelio Music starts.
