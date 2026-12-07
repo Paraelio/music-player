@@ -46,22 +46,22 @@ Establish a reliable baseline before modifying the release infrastructure.
 
 ### Tasks
 
-- [ ] Inspect all existing release workflows, scripts, tests, and packaging mechanisms.
-- [ ] Identify functionality already implemented outside the workflow YAML.
-- [ ] Map dependencies between the frontend, backend, updater, and release scripts.
-- [ ] Document the current release lifecycle.
-- [ ] Identify duplicated operations across CI and release workflows.
-- [ ] Analyze existing GitHub Actions execution logs.
-- [ ] Measure dependency installation time.
-- [ ] Measure Qt installation time.
-- [ ] Measure backend compilation time.
-- [ ] Measure frontend compilation time.
-- [ ] Measure packaging and test execution time.
-- [ ] Measure artifact size and upload/download time.
-- [ ] Identify operations that can be cached or executed independently.
-- [ ] Audit secret exposure, artifact accessibility, and cache boundaries.
-- [ ] Inspect existing `agt` capabilities before implementing new tooling.
-- [ ] Record baseline measurements in `docs/release/baseline.md`.
+- [x] Inspect all existing release workflows, scripts, tests, and packaging mechanisms.
+- [x] Identify functionality already implemented outside the workflow YAML.
+- [x] Map dependencies between the frontend, backend, updater, and release scripts.
+- [x] Document the current release lifecycle.
+- [x] Identify duplicated operations across CI and release workflows.
+- [x] Analyze existing GitHub Actions execution logs.
+- [x] Measure dependency installation time.
+- [x] Measure Qt installation time.
+- [x] Measure backend compilation time.
+- [x] Measure frontend compilation time.
+- [x] Measure packaging and test execution time.
+- [x] Measure artifact size and upload/download time.
+- [x] Identify operations that can be cached or executed independently.
+- [x] Audit secret exposure, artifact accessibility, and cache boundaries.
+- [x] Inspect existing `agt` capabilities before implementing new tooling.
+- [x] Record baseline measurements in `docs/release/baseline.md`.
 
 ### Deliverables
 
