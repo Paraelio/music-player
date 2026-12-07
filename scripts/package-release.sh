@@ -15,8 +15,18 @@ source_dir=$(cd -- "$(dirname -- "$0")/.." && pwd)
 backend_dir=$(cd -- "$1" && pwd)
 output_dir=$(mkdir -p -- "$2" && cd -- "$2" && pwd)
 release_tag=${3:-}
+validation=(--repo "$source_dir")
+if [[ -n $release_tag ]]; then
+    validation+=(--tag "$release_tag")
+fi
+python3 "$source_dir/scripts/validate_release_inputs.py" "${validation[@]}"
 paraelio_sha=$(git -C "$source_dir" rev-parse HEAD)
 backend_sha=$(git -C "$backend_dir" rev-parse HEAD)
+locked_backend_sha=$(jq -er '.backend.commit' "$source_dir/release.lock.json")
+if [[ $backend_sha != "$locked_backend_sha" ]]; then
+    echo "Muse Backend commit $backend_sha does not match release.lock.json ($locked_backend_sha)." >&2
+    exit 1
+fi
 work_dir=$(mktemp -d)
 trap 'rm -rf -- "$work_dir"' EXIT
 stage="$work_dir/paraelio-linux"
@@ -47,10 +57,30 @@ if [[ ! $backend_version =~ ^muse-backend,\ version\ ([0-9][a-zA-Z0-9.!+_-]*)$ ]
 fi
 backend_version=${BASH_REMATCH[1]}
 
+system_packages='{}'
+while IFS= read -r package; do
+    if command -v dpkg-query >/dev/null 2>&1; then
+        package_version=$(dpkg-query -W -f='${Version}' "$package" 2>/dev/null || true)
+    fi
+    system_packages=$(jq -c --arg package "$package" \
+        --arg version "${package_version:-unknown}" \
+        '. + {($package): $version}' <<<"$system_packages")
+    unset package_version
+done < <(jq -r '.system_packages[]' "$source_dir/release.lock.json")
+environment=$(jq -cn \
+    --arg image "${ImageVersion:-local}" \
+    --arg os "${ImageOS:-local}" \
+    --argjson packages "$system_packages" \
+    '{runner_image: $image, runner_os: $os, system_packages: $packages}')
+release_lock=$(jq -c . "$source_dir/release.lock.json")
+
 jq -n --arg app_sha "$paraelio_sha" --arg app_version "$version" \
     --arg backend_sha "$backend_sha" --arg backend_version "$backend_version" \
+    --argjson release_lock "$release_lock" --argjson environment "$environment" \
     '{paraelio: {sha: $app_sha, version: $app_version},
-      muse_backend: {sha: $backend_sha, version: $backend_version}}' > "$stage/build-info.json"
+      muse_backend: {sha: $backend_sha, version: $backend_version},
+      release_lock: $release_lock,
+      build_environment: $environment}' > "$stage/build-info.json"
 
 archive="paraelio-$version-linux-x86_64.tar.gz"
 tar -czf "$output_dir/$archive" -C "$work_dir" paraelio-linux
