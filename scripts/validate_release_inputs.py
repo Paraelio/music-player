@@ -29,6 +29,7 @@ MANIFEST_KEYS = {
     "toolchain",
     "runner",
     "python_locks",
+    "verification",
     "system_packages",
 }
 BACKEND_KEYS = {"repository", "commit"}
@@ -44,6 +45,7 @@ TOOLCHAIN_KEYS = {
 }
 RUNNER_KEYS = {"label", "image", "os"}
 LOCK_KEYS = {"toolchain", "backend"}
+VERIFICATION_KEYS = {"legacy_version"}
 
 
 class ValidationError(Exception):
@@ -184,6 +186,10 @@ def validate_manifest(manifest: object, repo: Path) -> None:
     aqtinstall = re.escape(toolchain["aqtinstall"])
     require(re.search(rf"(?m)^aqtinstall=={aqtinstall}", lock_texts["toolchain"]) is not None,
             "python_locks.toolchain must pin toolchain.aqtinstall")
+
+    verification = require_object(manifest["verification"], "verification")
+    require_keys(verification, VERIFICATION_KEYS, "verification")
+    require_version(verification["legacy_version"], "verification.legacy_version")
 
     packages = manifest["system_packages"]
     require(isinstance(packages, list) and packages, "system_packages must be a non-empty list")
