@@ -12,6 +12,7 @@ HASH_RE = re.compile(r"^[0-9a-f]{32}$")
 MANIFEST = {
     "toolchain": {"python": "3.12.16", "qt": "6.8.3", "aqtinstall": "3.3.0"},
     "runner": {"label": "ubuntu-24.04", "image": "20261129.29.1"},
+    "system_packages": ["libmpv2", "xvfb"],
 }
 
 
@@ -61,13 +62,14 @@ class ReleaseCacheKeysTest(unittest.TestCase):
 
     def test_emits_versioned_keys(self):
         keys = self.keys()
-        self.assertEqual(set(keys), {"qt", "pip", "ccache"})
+        self.assertEqual(set(keys), {"qt", "pip", "ccache", "apt"})
         self.assertTrue(keys["qt"].startswith("qt-Linux-X64-20261129.29.1-v1-6.8.3-3.3.0-linux-desktop-gcc_64-base-"))
         self.assertTrue(keys["pip"].startswith("pip-Linux-X64-20261129.29.1-v1-py3.12.16-"))
         self.assertEqual(keys["ccache"], "ccache-Linux-X64-20261129.29.1-v1-qt6.8.3")
-        for name in ("qt", "pip"):
+        self.assertTrue(keys["apt"].startswith("apt-Linux-X64-20261129.29.1-v1-"))
+        for name in ("qt", "pip", "apt"):
             self.assertRegex(keys[name].rsplit("-", 1)[-1], HASH_RE)
-        self.assertEqual(len(set(keys.values())), 3)
+        self.assertEqual(len(set(keys.values())), 4)
 
     def test_toolchain_change_only_invalidates_qt_and_pip(self):
         before = self.keys()
@@ -102,6 +104,36 @@ class ReleaseCacheKeysTest(unittest.TestCase):
         self.write_manifest(manifest)
         after = self.keys()
         self.assertEqual(before, after)
+
+    def test_system_package_change_invalidates_only_the_apt_cache(self):
+        before = self.keys()
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["system_packages"] = ["libmpv2", "xvfb", "ccache"]
+        self.write_manifest(manifest)
+        after = self.keys()
+        self.assertNotEqual(before["apt"], after["apt"])
+        self.assertEqual(before["qt"], after["qt"])
+        self.assertEqual(before["pip"], after["pip"])
+        self.assertEqual(before["ccache"], after["ccache"])
+
+    def test_system_package_order_does_not_change_the_apt_cache(self):
+        before = self.keys()
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["system_packages"].reverse()
+        self.write_manifest(manifest)
+        self.assertEqual(before, self.keys())
+
+    def test_rejects_a_manifest_without_system_packages(self):
+        self.write_manifest(
+            {
+                "toolchain": MANIFEST["toolchain"],
+                "runner": MANIFEST["runner"],
+                "system_packages": [],
+            }
+        )
+        result = self.run_script()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("system_packages", result.stderr)
 
     def test_rejects_an_unsafe_platform(self):
         result = self.run_script("--platform", "Linux; rm -rf /")
