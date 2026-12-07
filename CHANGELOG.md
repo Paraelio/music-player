@@ -2,14 +2,20 @@
 
 ## [Unreleased]
 
+## [1.6.3]
+
+This release adds graphical uninstallation for managed installations and refreshes the installation documentation.
+
 ### Added
 
 - Graphical uninstallation from **Preferences → Installation → Uninstall**, with explicit confirmation, graceful shutdown and preservation of personal data.
 - `uninstall` operation in `paraelio-updater`, serialised with update transactions and the installation runtime lock.
+- `install.sh` at the repository root to download and install the latest stable release.
 
 ### Changed
 
 - Uninstallation documentation now presents the graphical path first and keeps the terminal installer as a fallback.
+- Rewrote the README and installation guides around the current installation, update and removal flows.
 
 ## [1.6.2]
 
