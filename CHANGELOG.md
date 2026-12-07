@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- Persistent application, managed backend and updater diagnostics under `${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/logs/`, with severity filtering, bounded rotation, retention and redaction of credentials before writing or forwarding.
+- `PARAELIO_LOG_LEVEL` to select the minimum log severity, and documentation for collecting diagnostics.
+
 ## [1.6.4]
 
 This release makes the version of the active backend visible in the Preferences footer.
