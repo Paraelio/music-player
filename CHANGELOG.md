@@ -2,11 +2,17 @@
 
 ## [Unreleased]
 
+## [1.6.7]
+
+This release fixes Paraelio Music crashing or hanging on exit while writing diagnostics. It supersedes 1.6.5 and 1.6.6, which were tagged but never published because the release verification smoke test failed.
+
 ### Fixed
 
 - Stop forwarding Qt messages after logging shutdown so messages emitted while static objects are destroyed cannot reach a destroyed logger and crash or hang Paraelio Music on exit.
 
 ## [1.6.6]
+
+> Tagged but not published: the release verification smoke test failed. Use 1.6.7 instead.
 
 This release handles a failed automatic relaunch after update or uninstall transactions.
 
@@ -15,6 +21,8 @@ This release handles a failed automatic relaunch after update or uninstall trans
 - Detect a failed automatic relaunch after an update or uninstall transaction, keep the installation outcome unchanged, persist the diagnostic and show manual recovery instructions the next time Paraelio Music starts.
 
 ## [1.6.5]
+
+> Tagged but not published: the release verification smoke test failed. Use 1.6.7 instead.
 
 This release adds persistent diagnostics for the application, managed backend and updater.
 
