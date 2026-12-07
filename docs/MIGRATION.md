@@ -17,7 +17,7 @@ Close the player and run the following in the download directory as your
 regular user, replacing the example version with the downloaded version:
 
 ```sh
-archive=paraelio-1.6.6-linux-x86_64.tar.gz
+archive=paraelio-1.6.7-linux-x86_64.tar.gz
 sha256sum -c "$archive.sha256" &&
   tar -xzf "$archive" &&
   ./paraelio-linux/install.sh --update
