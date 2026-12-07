@@ -150,30 +150,30 @@ Ensure that releases are validated independently of the build environment.
 
 ### Tasks
 
-- [ ] Introduce a dedicated preflight validation stage.
-- [ ] Move inexpensive validation ahead of expensive compilation.
-- [ ] Verify the required CI checks against the exact release commit.
-- [ ] Handle pending CI checks without permitting invalid publication.
-- [ ] Reject invalid version tags.
-- [ ] Reject inconsistent application versions.
-- [ ] Reject missing changelog entries.
-- [ ] Verify expected artifact names and formats.
-- [ ] Separate build-time and runtime environments.
-- [ ] Create an isolated package verification job.
-- [ ] Remove inherited Qt SDK paths from runtime validation.
-- [ ] Verify that packaged applications do not depend on build directories.
-- [ ] Validate dynamic library resolution.
-- [ ] Validate Qt platform plugins and QML imports.
-- [ ] Validate packaged backend startup and termination.
-- [ ] Validate frontend/backend IPC communication.
-- [ ] Validate installation in a clean environment.
-- [ ] Validate installation under paths containing spaces.
-- [ ] Validate updater behavior using the distributed updater binary.
-- [ ] Validate failed-update recovery.
-- [ ] Validate migrations from supported historical versions.
-- [ ] Validate uninstallation.
-- [ ] Ensure mandatory integration tests cannot silently skip.
-- [ ] Preserve sanitized failure diagnostics.
+- [x] Introduce a dedicated preflight validation stage.
+- [x] Move inexpensive validation ahead of expensive compilation.
+- [x] Verify the required CI checks against the exact release commit.
+- [x] Handle pending CI checks without permitting invalid publication.
+- [x] Reject invalid version tags.
+- [x] Reject inconsistent application versions.
+- [x] Reject missing changelog entries.
+- [x] Verify expected artifact names and formats.
+- [x] Separate build-time and runtime environments.
+- [x] Create an isolated package verification job.
+- [x] Remove inherited Qt SDK paths from runtime validation.
+- [x] Verify that packaged applications do not depend on build directories.
+- [x] Validate dynamic library resolution.
+- [x] Validate Qt platform plugins and QML imports.
+- [x] Validate packaged backend startup and termination.
+- [x] Validate frontend/backend IPC communication.
+- [x] Validate installation in a clean environment.
+- [x] Validate installation under paths containing spaces.
+- [x] Validate updater behavior using the distributed updater binary.
+- [x] Validate failed-update recovery.
+- [x] Validate migrations from supported historical versions.
+- [x] Validate uninstallation.
+- [x] Ensure mandatory integration tests cannot silently skip.
+- [x] Preserve sanitized failure diagnostics.
 
 ### Verification environments
 
