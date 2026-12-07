@@ -231,3 +231,25 @@ These actions require a backend with the `home` and `radio` IPC commands.
 See the [changelog](../CHANGELOG.md) for user-visible changes and the
 [backend IPC reference](https://github.com/Caetanoag/muse-backend/blob/main/API.md)
 for the protocol used by Paraelio Music.
+
+## Logging and diagnostics
+Paraelio Music, its managed backend process and the updater write diagnostic
+records to
+`${XDG_STATE_HOME:-$HOME/.local/state}/paraelio/logs/paraelio.log`. The active
+file is rotated at 1 MiB, three rotated files are kept and rotated files older
+than 14 days are removed. Backend standard output and standard error are
+captured into the same log, so startup, communication and exit failures remain
+available after the application closes. The updater runs in a separate process
+and writes to the same location, so update failures survive a restart.
+Records are also forwarded to the terminal on standard error. Standard output
+keeps the machine-readable contracts of `--version` and `--update-probe`.
+Set `PARAELIO_LOG_LEVEL` to `debug`, `info`, `warning` or `critical` to change
+the minimum severity; the default is `info`. If the log directory or file
+cannot be written, the application keeps running and prints diagnostics to the
+terminal only.
+Messages are sanitized before they are persisted or forwarded: cookies,
+authorization headers, tokens, passwords and credentials embedded in URLs are
+replaced with `[redacted]`. Review a log before sharing it and remove any
+personal information that sanitization cannot recognize.
+The standalone `muse-backend` service has its own logging configuration; this
+section covers the backend process managed by Paraelio Music.
