@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+## [1.6.4]
+
+This release makes the version of the active backend visible in the Preferences footer.
+
 ### Added
 
-- Backend version in the Preferences footer, read from the active backend and refreshed when it reconnects, with a clear fallback when the version is unavailable.
+- Backend version in the Preferences footer, read from the active backend through its existing diagnostics IPC command and refreshed when it reconnects.
+- Graceful fallback to `Backend: Versão indisponível` when the backend does not report a version.
 
 ## [1.6.3]
 

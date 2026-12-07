@@ -12,7 +12,7 @@ Download the Linux x86_64 archive and its matching checksum from
 In the download directory, verify the checksum and run the installer as your
 regular user. Replace the example version with the downloaded version.
 ```sh
-archive=paraelio-1.6.3-linux-x86_64.tar.gz
+archive=paraelio-1.6.4-linux-x86_64.tar.gz
 sha256sum -c "$archive.sha256" &&
   tar -xzf "$archive" &&
   ./paraelio-linux/install.sh
@@ -129,7 +129,7 @@ their original assets.
 Download both release assets into the same directory, then verify and
 extract the archive. Substitute the published version if it differs.
 ```sh
-archive=paraelio-1.6.3-linux-x86_64.tar.gz
+archive=paraelio-1.6.4-linux-x86_64.tar.gz
 sha256sum -c "$archive.sha256" &&
   tar -xzf "$archive" &&
   cat paraelio-linux/build-info.json

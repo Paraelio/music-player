@@ -50,7 +50,7 @@ Make sure your system meets the [runtime requirements](#runtime-requirements). Y
 ## Runtime requirements
 
 - Linux x86_64.
-- Qt 6.8.3 or newer for the v1.6.3 release, with the required QML modules and Wayland or X11 platform support.
+- Qt 6.8.3 or newer for the v1.6.4 release, with the required QML modules and Wayland or X11 platform support.
 - System libarchive and `libmpv.so.2`.
 - GNU coreutils, a shell and `tar`.
 - `curl` for automatic installation.
@@ -65,10 +65,10 @@ Installation and removal have been tested on Arch Linux. Compatibility with othe
 3. Extract the archive.
 4. Run the included installer.
 
-For example, using version 1.6.3:
+For example, using version 1.6.4:
 
 ```sh
-archive=paraelio-1.6.3-linux-x86_64.tar.gz
+archive=paraelio-1.6.4-linux-x86_64.tar.gz
 sha256sum -c "$archive.sha256" &&
   tar -xzf "$archive" &&
   ./paraelio-linux/install.sh
