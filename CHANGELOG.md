@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Backend version in the Preferences footer, read from the active backend and refreshed when it reconnects, with a clear fallback when the version is unavailable.
+
 ## [1.6.3]
 
 This release adds graphical uninstallation for managed installations and refreshes the installation documentation.
