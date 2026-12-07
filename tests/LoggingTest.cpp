@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -26,6 +27,7 @@ private slots:
     void survivesUnwritableDirectory();
     void handlesConcurrentWrites();
     void splitsProcessOutput();
+    void capturesSubprocessOutput();
     void defaultDirectoryHonorsXdgStateHome();
 
 private:
@@ -192,6 +194,29 @@ void LoggingTest::splitsProcessOutput()
     const auto text = contents(logger.filePath());
     QVERIFY(text.contains(QStringLiteral("first")));
     QVERIFY(text.contains(QStringLiteral("second")));
+    QVERIFY(!text.contains(QStringLiteral("abc")));
+    QVERIFY(text.contains(QStringLiteral("token=[redacted]")));
+}
+
+void LoggingTest::capturesSubprocessOutput()
+{
+    auto value = options();
+    value.minimum = Logging::Level::Debug;
+    Logging::Logger logger(value);
+
+    QProcess process;
+    process.start(QStringLiteral("/bin/sh"),
+                  {QStringLiteral("-c"), QStringLiteral("printf 'out token=abc\\n'; printf 'err\\n' >&2")});
+    QVERIFY(process.waitForFinished(10000));
+    QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(process.exitCode(), 0);
+    logger.writeProcessOutput(Logging::Component::Backend, process.readAllStandardOutput());
+    logger.writeProcessOutput(Logging::Component::Backend, process.readAllStandardError(),
+                              Logging::Level::Warning);
+
+    const auto text = contents(logger.filePath());
+    QVERIFY(text.contains(QStringLiteral("out")));
+    QVERIFY(text.contains(QStringLiteral("err")));
     QVERIFY(!text.contains(QStringLiteral("abc")));
     QVERIFY(text.contains(QStringLiteral("token=[redacted]")));
 }
