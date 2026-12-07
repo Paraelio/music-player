@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Paraelio VERSION 1.6.4 LANGUAGES CXX)
+project(Paraelio VERSION 1.6.5 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 
