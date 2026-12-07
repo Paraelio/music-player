@@ -120,6 +120,13 @@ The archive records both source commits and versions in
 `paraelio-linux/build-info.json`, together with the manifest and the runner and
 system package versions actually used. The target system provides Qt and
 `libmpv` as described under [Package for Linux](#package-for-linux).
+The workflow runs preflight, build, isolated verification and publication as
+separate jobs. Preflight rejects an invalid ref, tag, version, changelog,
+pinned input or commit check before installing system packages or compiling.
+A clean verification runner then checks the archive format, dynamic library
+resolution, Qt/QML startup, backend IPC, installation, updater recovery and
+migration from the supported legacy release; see
+[Release validation and isolation](release/verification.md).
 Set up the `release-build` GitHub Actions environment in the Paraelio Music
 repository. Allow `main` and version tags from trusted maintainers. Add
 `MUSE_BACKEND_READ_TOKEN` as an environment secret with read-only Contents

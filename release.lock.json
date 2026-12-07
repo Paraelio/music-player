@@ -25,10 +25,15 @@
     "toolchain": "release/toolchain-requirements.txt",
     "backend": "release/backend-requirements.txt"
   },
+  "verification": {
+    "legacy_version": "1.5.3"
+  },
   "system_packages": [
+    "binutils",
     "dbus-daemon",
     "libegl-dev",
     "libgl-dev",
+    "libglib2.0-bin",
     "libmpv2",
     "libarchive-dev",
     "libxcb-cursor0",

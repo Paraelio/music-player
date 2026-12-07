@@ -17,12 +17,15 @@ Use the private backend checkout only for full package integration tests.
 ## Quick checks
 
 Validate the release manifest and input lock files, then validate the release
-publisher's shell syntax and run its isolated tests:
+scripts' shell syntax and run their isolated tests:
 
 ```sh
 python3 scripts/validate_release_inputs.py
-bash -n scripts/package-release.sh scripts/publish-release.sh
-python3 -m unittest discover -s tests -p test_publish_release.py -v
+bash -n scripts/package-release.sh scripts/publish-release.sh scripts/verify-release.sh
+python3 -m unittest discover -s tests -p 'test_publish_release.py' -v
+python3 -m unittest discover -s tests -p 'test_release_inputs.py' -v
+python3 -m unittest discover -s tests -p 'test_verify_commit_checks.py' -v
+python3 -m unittest discover -s tests -p 'test_verify_release_package.py' -v
 ```
 
 The manifest check rejects branch references, unpinned or unhashed Python
@@ -32,6 +35,8 @@ not require the CI runner; add `--runtime` only on the pinned runner.
 The publication tests use a fake `gh` executable; they do not create,
 modify or upload a real GitHub release. They cover manifest generation,
 checksum validation, delayed draft visibility and partial upload recovery.
+The commit-check and package-verification tests also use temporary inputs and
+never touch a real release.
 
 ## Python suite
 
@@ -98,10 +103,12 @@ underlying problem before proceeding to release validation.
 ## Packaged release validation
 
 The [release workflow](../.github/workflows/release.yml) builds and checks
-the relocatable Linux x86_64 package and bundled Muse Backend. A manual
-run on `main` creates a verified workflow artifact without publishing a
-release. It requires the repository's configured release-build environment
-and access to the private backend.
+the relocatable Linux x86_64 package and bundled Muse Backend. Preflight
+validation runs before any system package or compiler; a separate verification
+job then downloads the archive onto a clean runner. A manual run on `main`
+creates a verified workflow artifact without publishing a release. It requires
+the repository's configured release-build environment and access to the private
+backend. See [Release validation and isolation](release/verification.md).
 
 For a locally built package, follow [Package for Linux](REFERENCE.md#package-for-linux).
 The packaged updater test expects the path to the extracted updater:
@@ -111,9 +118,13 @@ PARAELIO_TEST_UPDATER="$PWD/build/paraelio-linux/bin/paraelio-updater" \
   python3 -m unittest discover -s tests -p test_update_installer.py -v
 ```
 
-Adjust the path to your extracted package. The release workflow also runs
-the packaged backend integration tests and the Paraelio Music startup smoke
-test under Xvfb and D-Bus.
+Adjust the path to your extracted package. The verification runner executes
+`scripts/verify-release.sh` with the built archive and the published legacy
+archive; it checks the archive format, dynamic library resolution, Qt/QML
+startup, backend IPC, installation, updater recovery and migration. Mandatory
+suites run through `tests/strict_unittest.py`, which fails if any case is
+skipped. Failure logs are kept under `$RUNNER_TEMP/verification-logs` and
+uploaded as the `release-verification-logs` artifact.
 
 ## Release checklist
 
@@ -121,9 +132,11 @@ test under Xvfb and D-Bus.
   `release.lock.json` matches the intended backend revision.
 - [ ] The pinned Python locks were regenerated if the backend commit or
   toolchain changed.
+- [ ] `verification.legacy_version` still names an available published release.
 - [ ] Shell syntax and all applicable Python tests pass.
 - [ ] The complete CTest suite passes.
-- [ ] Package build, checksum and bundled backend integration checks pass.
+- [ ] Package build, checksum, isolated runtime verification and bundled
+  backend integration checks pass without skipped mandatory tests.
 - [ ] For updater changes, verify update discovery, download, cancellation
   and installation on a disposable test installation.
 - [ ] For publisher changes, verify all release assets, including

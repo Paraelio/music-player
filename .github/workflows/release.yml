@@ -13,14 +13,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  preflight:
     if: github.repository_id == '1479675146'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     environment: release-build
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
     outputs:
       tag: ${{ steps.ref.outputs.tag }}
-      paraelio_sha: ${{ steps.ref.outputs.sha }}
+      sha: ${{ steps.ref.outputs.sha }}
+      backend_commit: ${{ steps.backend.outputs.commit }}
     steps:
       - name: Check out Paraelio Music
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -60,6 +65,18 @@ jobs:
           RELEASE_TAG: ${{ steps.ref.outputs.tag }}
         run: python3 scripts/validate_release_inputs.py --tag "$RELEASE_TAG"
 
+      - name: Verify the release commit checks
+        working-directory: paraelio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.ref.outputs.sha }}
+        run: |
+          python3 scripts/verify_commit_checks.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --sha "$RELEASE_SHA" \
+            --wait-seconds 600 \
+            --exclude-run-id "$GITHUB_RUN_ID"
+
       - name: Validate the pinned Muse Backend commit
         id: backend
         working-directory: paraelio
@@ -75,6 +92,25 @@ jobs:
             exit 1
           fi
           printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: preflight
+    if: github.repository_id == '1479675146'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release-build
+    steps:
+      - name: Check out the validated Paraelio Music source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          path: paraelio
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.16'
 
       - name: Install Linux dependencies
         run: |
@@ -119,7 +155,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           repository: Caetanoag/muse-backend
-          ref: ${{ steps.backend.outputs.commit }}
+          ref: ${{ needs.preflight.outputs.backend_commit }}
           token: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
           path: muse-backend
           persist-credentials: false
@@ -139,31 +175,107 @@ jobs:
       - name: Build and check the relocatable package
         working-directory: paraelio
         env:
-          RELEASE_TAG: ${{ steps.ref.outputs.tag }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/release"
           scripts/package-release.sh "$GITHUB_WORKSPACE/muse-backend" "$output" "$RELEASE_TAG"
           cd "$output"
           sha256sum --check -- *.sha256
-          mkdir "$RUNNER_TEMP/extracted"
-          tar -xzf ./*.tar.gz -C "$RUNNER_TEMP/extracted"
 
-      - name: Test the packaged updater
-        working-directory: paraelio
+      - name: Store the built package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: paraelio-linux-x86_64
+          path: |
+            ${{ runner.temp }}/release/*.tar.gz
+            ${{ runner.temp }}/release/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  verify:
+    needs: [preflight, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release-build
+    steps:
+      - name: Check out the built source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          persist-credentials: false
+
+      - name: Check out the pinned Muse Backend commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: Caetanoag/muse-backend
+          ref: ${{ needs.preflight.outputs.backend_commit }}
+          token: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
+          path: muse-backend
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.16'
+
+      - name: Install Linux dependencies
+        run: |
+          mapfile -t packages < <(jq -r '.system_packages[]' release.lock.json)
+          sudo apt-get update
+          sudo apt-get install --yes "${packages[@]}"
+
+      - name: Install the Qt runtime
+        run: |
+          python -m pip install --require-hashes -r release/toolchain-requirements.txt
+          qt_version=$(jq -er '.toolchain.qt' release.lock.json)
+          aqt install-qt linux desktop "$qt_version" linux_gcc_64 --outputdir "$RUNNER_TEMP/qt-runtime"
+          qt_dir="$RUNNER_TEMP/qt-runtime/$qt_version/gcc_64"
+          printf 'LD_LIBRARY_PATH=%s/lib\nQT_PLUGIN_PATH=%s/plugins\nQML_IMPORT_PATH=%s/qml\n' \
+            "$qt_dir" "$qt_dir" "$qt_dir" >> "$GITHUB_ENV"
+
+      - name: Install the pinned backend test dependencies
+        run: |
+          python -m pip install --require-hashes -r release/backend-requirements.txt
+          python -m pip install --no-build-isolation --no-deps ./muse-backend
+
+      - name: Download the built package
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: paraelio-linux-x86_64
+          path: ${{ runner.temp }}/release
+
+      - name: Download the supported legacy release
         env:
-          PARAELIO_TEST_UPDATER: ${{ runner.temp }}/extracted/paraelio-linux/bin/paraelio-updater
-        run: python3 -m unittest discover -s tests -p test_update_installer.py -v
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          legacy_version=$(jq -er '.verification.legacy_version' release.lock.json)
+          mkdir -p "$RUNNER_TEMP/legacy"
+          gh release download "v$legacy_version" --repo "$GITHUB_REPOSITORY" \
+            --pattern "paraelio-$legacy_version-linux-x86_64.tar.gz" \
+            --dir "$RUNNER_TEMP/legacy"
+
+      - name: Verify the package and its runtime
+        env:
+          VERIFY_LOG_DIR: ${{ runner.temp }}/verification-logs
+        run: |
+          set -euo pipefail
+          legacy_version=$(jq -er '.verification.legacy_version' release.lock.json)
+          scripts/verify-release.sh "$RUNNER_TEMP/release" \
+            "$RUNNER_TEMP/legacy/paraelio-$legacy_version-linux-x86_64.tar.gz"
 
       - name: Test the packaged backend process
         working-directory: muse-backend
         env:
-          MUSE_TEST_BINARY: ${{ runner.temp }}/extracted/paraelio-linux/bin/paraelio-runtime/muse-backend
+          MUSE_TEST_BINARY: ${{ runner.temp }}/verification-logs/extracted package/paraelio-linux/bin/paraelio-runtime/muse-backend
         run: |
           set -euo pipefail
-          report="$RUNNER_TEMP/backend-tests.xml"
-          if ! python -m pytest -q --junitxml="$report" tests/test_integration/test_backend_process.py \
-            > "$RUNNER_TEMP/backend-tests.log" 2>&1; then
+          report="$RUNNER_TEMP/verification-logs/backend-tests.xml"
+          if ! python -m pytest -q --junitxml="$report" \
+            tests/test_integration/test_backend_process.py \
+            > "$RUNNER_TEMP/verification-logs/backend-tests.log" 2>&1; then
             echo "::error::Packaged backend integration tests failed. Reproduce them in the private checkout."
             exit 1
           fi
@@ -177,28 +289,18 @@ jobs:
           print(f"{len(cases)} packaged backend tests passed.")
           PY
 
-      - name: Test the packaged app and bundled backend
-        working-directory: paraelio
-        env:
-          QT_DEBUG_PLUGINS: '1'
-        run: |
-          xvfb-run -a dbus-run-session -- python3 tests/smoke_release.py \
-            "$RUNNER_TEMP/extracted/paraelio-linux/bin/paraelio"
-
-      - name: Store the verified package
+      - name: Preserve verification diagnostics
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: paraelio-linux-x86_64
-          path: |
-            ${{ runner.temp }}/release/*.tar.gz
-            ${{ runner.temp }}/release/*.sha256
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
+          name: release-verification-logs
+          path: ${{ runner.temp }}/verification-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
   publish:
-    needs: build
-    if: needs.build.outputs.tag != ''
+    needs: [preflight, build, verify]
+    if: needs.preflight.outputs.tag != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -207,7 +309,7 @@ jobs:
       - name: Check out the validated Paraelio Music source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ needs.build.outputs.paraelio_sha }}
+          ref: ${{ needs.preflight.outputs.sha }}
           persist-credentials: false
 
       - name: Download the verified package
@@ -219,8 +321,8 @@ jobs:
       - name: Publish the tag's release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.build.outputs.tag }}
-          PARAELIO_SHA: ${{ needs.build.outputs.paraelio_sha }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+          PARAELIO_SHA: ${{ needs.preflight.outputs.sha }}
         run: |
           set -euo pipefail
           ref="refs/tags/$RELEASE_TAG"
