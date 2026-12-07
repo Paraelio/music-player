@@ -9,6 +9,7 @@
 #include <QRegularExpression>
 #include <QtGlobal>
 
+#include <atomic>
 #include <cstdio>
 #include <utility>
 
@@ -69,6 +70,12 @@ std::unique_ptr<Logger> &instance()
 }
 
 thread_local bool handlingQtMessage = false;
+
+// Guards late Qt messages: the message handler stays installed by Qt while
+// static objects are destroyed, after the logger itself may be gone.
+std::atomic<bool> loggingEnabled{false};
+QtMessageHandler previousMessageHandler = nullptr;
+bool messageHandlerInstalled = false;
 
 } // namespace
 
@@ -384,24 +391,32 @@ void initialize(const Options &options)
     if (parseLevel(qEnvironmentVariable("PARAELIO_LOG_LEVEL"), &environmentLevel))
         effective.minimum = environmentLevel;
     auto replacement = std::make_unique<Logger>(effective);
-    QMutexLocker locker(&instanceMutex());
-    instance() = std::move(replacement);
+    {
+        QMutexLocker locker(&instanceMutex());
+        instance() = std::move(replacement);
+    }
+    loggingEnabled.store(true, std::memory_order_relaxed);
 }
 
 void write(Level level, Component component, const QString &message)
 {
+    if (!loggingEnabled.load(std::memory_order_relaxed))
+        return;
     logger().write(level, component, message);
 }
 
 void writeProcessOutput(Component component, const QByteArray &output, Level level)
 {
+    if (!loggingEnabled.load(std::memory_order_relaxed))
+        return;
     logger().writeProcessOutput(component, output, level);
 }
 
 void installQtMessageHandler()
 {
-    qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &context, const QString &message) {
-        if (handlingQtMessage)
+    messageHandlerInstalled = true;
+    previousMessageHandler = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &context, const QString &message) {
+        if (!loggingEnabled.load(std::memory_order_relaxed) || handlingQtMessage)
             return;
         handlingQtMessage = true;
         Level level = Level::Info;
@@ -430,8 +445,14 @@ void installQtMessageHandler()
 
 void shutdown()
 {
-    QMutexLocker locker(&instanceMutex());
-    instance().reset();
+    loggingEnabled.store(false, std::memory_order_relaxed);
+    if (std::exchange(messageHandlerInstalled, false)) {
+        qInstallMessageHandler(previousMessageHandler);
+        previousMessageHandler = nullptr;
+    }
+    // The logger instance is kept alive on purpose: Qt may still emit messages
+    // while static objects are destroyed, and the handler must never reach a
+    // destroyed logger. Its own static lifetime ends after those objects.
 }
 
 } // namespace Logging

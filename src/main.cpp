@@ -13,6 +13,7 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QScopeGuard>
 #include <QTextStream>
 #include <QTimer>
 
@@ -64,6 +65,7 @@ int main(int argc, char *argv[])
     parser.process(app);
     Logging::initialize();
     Logging::installQtMessageHandler();
+    const auto loggingShutdown = qScopeGuard([] { Logging::shutdown(); });
 
     if (QFontDatabase::hasFamily("Noto Sans"))
         QGuiApplication::setFont(QFont("Noto Sans"));

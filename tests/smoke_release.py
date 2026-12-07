@@ -39,6 +39,13 @@ def request(socket_path, command):
         return None
 
 
+def dump_app_logs(root):
+    logs = root / "state" / "paraelio" / "logs"
+    for path in sorted(logs.glob("*.log")) if logs.is_dir() else []:
+        print(f"--- {path.name} ---", file=sys.stderr)
+        print(path.read_text(errors="replace"), file=sys.stderr)
+
+
 def window_id(pid):
     windows = subprocess.check_output(["wmctrl", "-lp"], text=True, timeout=3)
     for line in windows.splitlines():
@@ -59,6 +66,7 @@ def smoke(app_path):
             **os.environ,
             "XDG_CONFIG_HOME": str(root / "config"),
             "XDG_CACHE_HOME": str(root / "cache"),
+            "XDG_STATE_HOME": str(root / "state"),
             "XDG_RUNTIME_DIR": str(runtime),
             "QT_QPA_PLATFORM": "xcb",
             "QT_QUICK_BACKEND": "software",
@@ -106,8 +114,16 @@ def smoke(app_path):
                 raise RuntimeError("The restarted backend returned a queue from another instance.")
 
             subprocess.run(["wmctrl", "-ic", window], check=True, timeout=3)
-            if app.wait(timeout=15) != 0:
-                raise RuntimeError("Paraelio exited unsuccessfully.")
+            try:
+                status = app.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                app.kill()
+                app.wait()
+                dump_app_logs(root)
+                raise RuntimeError("Paraelio did not exit after its window was closed.") from None
+            if status != 0:
+                dump_app_logs(root)
+                raise RuntimeError(f"Paraelio exited unsuccessfully (status {status}).")
             wait_for(
                 lambda: not pid_file.exists() and not socket_path.exists()
                 and not Path(f"/proc/{backend_pid}").exists(),

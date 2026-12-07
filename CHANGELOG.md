@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop forwarding Qt messages after logging shutdown so messages emitted while static objects are destroyed cannot reach a destroyed logger and crash or hang Paraelio Music on exit.
+
 ## [1.6.6]
 
 This release handles a failed automatic relaunch after update or uninstall transactions.

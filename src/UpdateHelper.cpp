@@ -13,6 +13,7 @@
 #include <QLockFile>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QThread>
@@ -318,6 +319,7 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     Logging::initialize();
     Logging::installQtMessageHandler();
+    const auto loggingShutdown = qScopeGuard([] { Logging::shutdown(); });
     const auto args = app.arguments();
     if (args.size() < 2)
         return fail("Invalid update arguments.");

@@ -65,6 +65,9 @@ void writeProcessOutput(Component component, const QByteArray &output,
                         Level level = Level::Info);
 // Forwards Qt messages to the same destination. Call after initialize().
 void installQtMessageHandler();
+// Restores the previous Qt message handler and stops forwarding messages.
+// Call before the process exits: Qt keeps the handler installed while static
+// objects are destroyed, which is after the logger's own static lifetime.
 void shutdown();
 
 }
