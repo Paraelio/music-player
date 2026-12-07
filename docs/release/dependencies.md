@@ -104,7 +104,17 @@ validation and `pip --require-hashes`.
    list with `apt-get`; the validator checks that every listed package is
    installed, and the build manifest records the versions actually used.
    `binutils` is required because PyInstaller needs `objdump` and package
-   verification uses `readelf`.
+   verification uses `readelf`. `ccache` is the frontend compiler cache; it
+   never sees the private backend build.
+
+## Build caches
+
+The release workflow caches the Qt SDK, pip downloads and frontend compiler
+objects using keys derived from public release inputs. Cache misses fall back
+to a normal install, and no cache contains private backend sources or build
+products. The key inputs, invalidation rules, compiler-cache settings and
+measurement method are documented in
+[`performance.md`](performance.md).
 
 ## Updating the legacy verification baseline
 
