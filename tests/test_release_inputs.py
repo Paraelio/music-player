@@ -69,6 +69,7 @@ class ReleaseInputsTest(unittest.TestCase):
                 "toolchain": "release/toolchain-requirements.txt",
                 "backend": "release/backend-requirements.txt",
             },
+            "verification": {"legacy_version": "1.5.3"},
             "system_packages": ["libmpv2", "xvfb"],
         }
 
@@ -107,6 +108,14 @@ class ReleaseInputsTest(unittest.TestCase):
         result = self.run_script("--tag", "v1.6.5")
         self.assertEqual(result.returncode, 1)
         self.assertIn("does not match Paraelio version 1.6.4", result.stderr)
+
+    def test_rejects_an_invalid_verification_version(self):
+        manifest = self.manifest()
+        manifest["verification"]["legacy_version"] = "1.5"
+        self.write_manifest(manifest)
+        result = self.run_script()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("verification.legacy_version must be a MAJOR.MINOR.PATCH version", result.stderr)
 
     def test_rejects_a_missing_changelog_section(self):
         (self.root / "CHANGELOG.md").write_text(
