@@ -109,12 +109,12 @@ validation and `pip --require-hashes`.
 
 ## Build caches
 
-The release workflow caches the Qt SDK, pip downloads and frontend compiler
-objects using keys derived from public release inputs. Cache misses fall back
-to a normal install, and no cache contains private backend sources or build
-products. The key inputs, invalidation rules, compiler-cache settings and
-measurement method are documented in
-[`performance.md`](performance.md).
+The release workflow caches the Qt SDK, pip downloads, the downloaded Ubuntu
+package archives and frontend compiler objects using keys derived from public
+release inputs. Cache misses fall back to the normal install, and no cache
+contains private backend sources or build products. The key inputs,
+invalidation rules, compiler-cache settings and measurement method are
+documented in [`performance.md`](performance.md).
 
 ## Updating the legacy verification baseline
 
