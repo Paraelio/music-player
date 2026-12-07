@@ -61,6 +61,21 @@ QString UpdateController::current() const
     return QCoreApplication::applicationVersion();
 }
 
+bool UpdateController::uninstallSupported() const
+{
+    return m_eligibility == UpdateEligibility::Eligible && !m_uninstalling
+        && QFileInfo(QCoreApplication::applicationDirPath() + "/paraelio-updater").isExecutable()
+        && QFileInfo(updateInstallationRoot() + "/install.sh").isExecutable();
+}
+
+bool UpdateController::canUninstall() const
+{
+    if (!uninstallSupported() || m_helper.state() != QProcess::NotRunning)
+        return false;
+    return m_state != "checking" && m_state != "downloading" && m_state != "preparing"
+        && m_state != "ready" && m_state != "installing" && m_state != "uninstalling";
+}
+
 void UpdateController::setState(const QString &state)
 {
     m_state = state;
@@ -90,7 +105,8 @@ void UpdateController::fail(const QString &message)
 
 void UpdateController::check()
 {
-    if (m_reply || m_helper.state() != QProcess::NotRunning || m_state == "installing")
+    if (m_reply || m_helper.state() != QProcess::NotRunning || m_state == "installing"
+        || m_uninstalling)
         return;
     reset();
     m_message.clear();
@@ -300,7 +316,7 @@ void UpdateController::cancel()
 
 void UpdateController::install()
 {
-    if (m_state != "ready")
+    if (m_state != "ready" || m_uninstalling)
         return;
     auto originalArgs = QCoreApplication::arguments().mid(1);
     const auto resultAt = originalArgs.indexOf("--update-result");
@@ -317,4 +333,28 @@ void UpdateController::install()
     m_workspace->setAutoRemove(false);
     setState("installing");
     emit restartRequested();
+}
+
+void UpdateController::uninstall()
+{
+    if (!canUninstall())
+        return;
+    const auto root = updateInstallationRoot();
+    if (!isManagedExecutable(QCoreApplication::applicationFilePath(), root)
+        || !isManagedInstallation(root)
+        || !QFileInfo(root + "/install.sh").isExecutable()) {
+        fail(tr("Não foi possível validar a instalação para desinstalação."));
+        return;
+    }
+    m_message.clear();
+    m_uninstalling = true;
+    emit changed();
+    if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/paraelio-updater",
+            QStringList{"uninstall", QString::number(QCoreApplication::applicationPid())})) {
+        m_uninstalling = false;
+        fail(tr("Não foi possível iniciar a desinstalação."));
+        return;
+    }
+    setState("uninstalling");
+    emit uninstallRequested();
 }

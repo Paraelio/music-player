@@ -27,6 +27,8 @@ class UpdateController final : public QObject
     Q_PROPERTY(QUrl releaseUrl READ releaseUrl NOTIFY changed FINAL)
     Q_PROPERTY(QString message READ message NOTIFY changed FINAL)
     Q_PROPERTY(double progress READ progress NOTIFY changed FINAL)
+    Q_PROPERTY(bool uninstallSupported READ uninstallSupported NOTIFY changed FINAL)
+    Q_PROPERTY(bool canUninstall READ canUninstall NOTIFY changed FINAL)
 
 public:
     explicit UpdateController(UpdateEligibility eligibility, QNetworkAccessManager *network = nullptr);
@@ -37,15 +39,19 @@ public:
     QUrl releaseUrl() const { return m_releaseUrl; }
     QString message() const { return m_message; }
     double progress() const { return m_progress; }
+    bool uninstallSupported() const;
+    bool canUninstall() const;
 
     Q_INVOKABLE void check();
     Q_INVOKABLE void download();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void install();
+    Q_INVOKABLE void uninstall();
 
 signals:
     void changed();
     void restartRequested();
+    void uninstallRequested();
 
 private:
     enum class Step { Metadata, Checksum, Archive };
@@ -72,6 +78,7 @@ private:
     QString m_message;
     UpdateEligibility m_eligibility;
     QString m_ineligibleReason;
+    bool m_uninstalling = false;
     Step m_step = Step::Metadata;
     qint64 m_archiveSize = 0;
     qint64 m_received = 0;
