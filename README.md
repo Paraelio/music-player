@@ -33,12 +33,12 @@ Check the [runtime requirements](#runtime-requirements), then open **Paraelio Mu
 ## Getting started
 
 ### Sign in
-
-1. Open Paraelio Music and click **Sign in**.
-2. Select your browser and click **Open YouTube Music**.
-3. Sign in to your YouTube Music account in the browser.
-4. Return to Paraelio Music and click **Find accounts**.
-5. Select your account and confirm.
+1. Wait for **paraelio-backend** to start.
+2. Open Paraelio Music and click **Account > Sign in**.
+3. Select your browser and click **Open YouTube Music**.
+4. Sign in to your YouTube Music account in the browser.
+5. Return to Paraelio Music and click **Find accounts**.
+6. Select your account and confirm.
 
 ### Play music
 
