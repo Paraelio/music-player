@@ -6,7 +6,7 @@ usage() {
 Usage: validate-backend-commit.sh [--manifest FILE] [--output FILE]
 
 Reads backend.repository and backend.commit from FILE (default:
-release.lock.json) and verifies the pinned commit is on the private repository's main.
+release.lock.json) and verifies the pinned commit is on the public repository's main.
 Requires an authenticated gh CLI.
 
 Writes repository=OWNER/REPO and commit=SHA to FILE when --output is given,
@@ -48,8 +48,8 @@ if [[ ! $commit =~ ^[0-9a-f]{40}$ ]]; then
 fi
 
 identity=$(gh api "repos/$repository" --jq '[.full_name, .visibility] | @tsv')
-if [[ $identity != "$repository"$'\tprivate' ]]; then
-    echo "::error::Expected the private Paraelio Backend repository at $repository." >&2
+if [[ $identity != "$repository"$'\tpublic' ]]; then
+    echo "::error::Expected the public Paraelio Backend repository at $repository." >&2
     exit 1
 fi
 
