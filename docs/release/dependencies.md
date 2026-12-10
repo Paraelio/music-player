@@ -30,10 +30,10 @@ manifest plus the actual runner image and system package versions in
 
 ## Updating the backend
 
-The private source repository is `Paraelio/paraelio-backend`. When integrating
-the rename, merge the backend change and verify the commit on the destination
-repository's `main` after the transfer. If the merge rewrites the SHA, update
-`backend.commit` before integrating the frontend. Configure
+The private source repository is `Paraelio/music-backend`. When integrating the
+rename, merge the backend change and verify the commit on that repository's
+`main`. If the merge rewrites the SHA, update `backend.commit` before integrating
+the frontend. Configure
 `PARAELIO_BACKEND_READ_TOKEN` in the `release-build` environment with Contents
 read permission for that repository. Confirm preflight can access the pinned
 commit before tagging a release.
@@ -46,7 +46,7 @@ commit before tagging a release.
    3.12.16 and `pip-tools==7.5.2`:
 
    ```sh
-   backend=/path/to/paraelio-backend
+   backend=/path/to/music-backend
    work=$(mktemp -d)
    printf 'hatchling>=1.14\n' > "$work/build.in"
    docker run --rm -v "$backend:/src" -v "$work:/work" \
