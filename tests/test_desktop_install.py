@@ -70,8 +70,9 @@ class DesktopInstallTest(unittest.TestCase):
 
         self.run_installer(self.installer)
         installed = self.data_dir / "paraelio-installation"
-        for binary in ("paraelio", "paraelio-runtime/muse-backend"):
+        for binary in ("paraelio", "paraelio-runtime/paraelio-backend"):
             self.assertTrue(os.access(installed / "bin" / binary, os.X_OK))
+        self.assertFalse((installed / "bin/paraelio-runtime/muse-backend").exists())
         license_path = installed / "bin/paraelio-runtime/LICENSE"
         self.assertEqual(license_path.read_text(), "Test backend license\n")
         for name in ("LICENSE", "ARTWORK.md"):
