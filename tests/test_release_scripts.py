@@ -165,7 +165,7 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
             """\
             case $2 in
                 repos/owner/music-backend)
-                    printf 'owner/music-backend\\t%s\\n' "${FAKE_GH_VISIBILITY:-private}"
+                    printf 'owner/music-backend\\t%s\\n' "${FAKE_GH_VISIBILITY:-public}"
                     ;;
                 repos/owner/music-backend/compare/*...main?per_page=1)
                     printf '%s\\n' "${FAKE_GH_SHA}"
@@ -186,14 +186,14 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(output.read_text(), f"repository=owner/music-backend\ncommit={'1' * 40}\n")
 
-    def test_rejects_a_public_backend_repository(self):
+    def test_rejects_a_private_backend_repository(self):
         result = self.run_script(
             "validate-backend-commit.sh",
             "--manifest", self.manifest,
-            env={"FAKE_GH_SHA": "1" * 40, "FAKE_GH_VISIBILITY": "public"},
+            env={"FAKE_GH_SHA": "1" * 40, "FAKE_GH_VISIBILITY": "private"},
         )
         self.assertEqual(result.returncode, 1)
-        self.assertIn("Expected the private Paraelio Backend repository", result.stderr)
+        self.assertIn("Expected the public Paraelio Backend repository", result.stderr)
 
     def test_rejects_a_commit_off_main(self):
         result = self.run_script(
