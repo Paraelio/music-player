@@ -25,6 +25,7 @@ jobs:
     outputs:
       tag: ${{ steps.ref.outputs.tag }}
       sha: ${{ steps.ref.outputs.sha }}
+      backend_repository: ${{ steps.backend.outputs.repository }}
       backend_commit: ${{ steps.backend.outputs.commit }}
     steps:
       - name: Check out Paraelio Music
@@ -62,11 +63,11 @@ jobs:
             --wait-seconds 600 \
             --exclude-run-id "$GITHUB_RUN_ID"
 
-      - name: Validate the pinned Muse Backend commit
+      - name: Validate the pinned private Paraelio Backend commit
         id: backend
         working-directory: paraelio
         env:
-          GH_TOKEN: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
+          GH_TOKEN: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
         run: scripts/validate-backend-commit.sh
 
   build:
@@ -107,18 +108,29 @@ jobs:
       - name: Check Qt XCB runtime dependencies
         run: scripts/check-qt-xcb.sh
 
-      - name: Check out the pinned Muse Backend commit
+      - name: Check out the pinned Paraelio Backend commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          repository: Caetanoag/muse-backend
+          repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
-          token: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
-          path: muse-backend
+          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
+          path: music-backend
           persist-credentials: false
 
       - name: Build the backend
-        working-directory: muse-backend
+        working-directory: music-backend
         run: ../scripts/build-backend.sh
+
+      - name: Check the backend binary before uploading it
+        working-directory: music-backend
+        run: |
+          export PARAELIO_TEST_BINARY="$PWD/dist/paraelio-backend"
+          if ! python -m pytest -q \
+            tests/test_integration/test_backend_process.py::test_binary_contains_translations_without_backend_sources \
+            > "$RUNNER_TEMP/backend-contents.log" 2>&1; then
+            echo "::error::Backend binary contents failed validation. Reproduce the check in the private checkout."
+            exit 1
+          fi
 
       - name: Configure the compiler cache
         run: scripts/configure-ccache.sh
@@ -130,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/release"
-          scripts/package-release.sh "$GITHUB_WORKSPACE/muse-backend" "$output" "$RELEASE_TAG"
+          scripts/package-release.sh "$GITHUB_WORKSPACE/music-backend" "$output" "$RELEASE_TAG"
           cd "$output"
           sha256sum --check -- *.sha256
 
@@ -166,13 +178,13 @@ jobs:
         id: environment
         uses: ./.github/actions/setup-release-environment
 
-      - name: Check out the pinned Muse Backend commit
+      - name: Check out the pinned Paraelio Backend commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          repository: Caetanoag/muse-backend
+          repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
-          token: ${{ secrets.MUSE_BACKEND_READ_TOKEN }}
-          path: muse-backend
+          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
+          path: music-backend
           persist-credentials: false
 
       - name: Install Linux dependencies
@@ -190,7 +202,11 @@ jobs:
           set -euo pipefail
           scripts/retry.sh --attempts 3 --delay 5 --timeout 300 \
             python -m pip install --require-hashes -r release/backend-requirements.txt
-          python -m pip install --no-cache-dir --no-build-isolation --no-deps ./muse-backend
+          if ! python -m pip install --no-cache-dir --no-build-isolation --no-deps ./music-backend \
+            > "$RUNNER_TEMP/backend-install.log" 2>&1; then
+            echo "::error::Backend installation failed. Reproduce the install in the private checkout."
+            exit 1
+          fi
 
       - name: Download the built package
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -204,11 +220,13 @@ jobs:
         run: |
           set -euo pipefail
           legacy_version=$(jq -er '.verification.legacy_version' release.lock.json)
+          archive="paraelio-$legacy_version-linux-x86_64.tar.gz"
           mkdir -p "$RUNNER_TEMP/legacy"
           scripts/retry.sh --attempts 3 --delay 5 --timeout 120 \
             gh release download "v$legacy_version" --repo "$GITHUB_REPOSITORY" \
-            --pattern "paraelio-$legacy_version-linux-x86_64.tar.gz" \
+            --pattern "$archive" --pattern "$archive.sha256" \
             --dir "$RUNNER_TEMP/legacy"
+          (cd "$RUNNER_TEMP/legacy" && sha256sum --check -- "$archive.sha256")
 
       - name: Verify the package and its runtime
         env:
@@ -220,15 +238,15 @@ jobs:
             "$RUNNER_TEMP/legacy/paraelio-$legacy_version-linux-x86_64.tar.gz"
 
       - name: Test the packaged backend process
-        working-directory: muse-backend
+        working-directory: music-backend
         env:
-          MUSE_TEST_BINARY: ${{ runner.temp }}/verification-logs/extracted package/paraelio-linux/bin/paraelio-runtime/muse-backend
+          PARAELIO_TEST_BINARY: ${{ runner.temp }}/verification-logs/extracted package/paraelio-linux/bin/paraelio-runtime/muse-backend
         run: |
           set -euo pipefail
-          report="$RUNNER_TEMP/verification-logs/backend-tests.xml"
+          report="$RUNNER_TEMP/backend-tests.xml"
           if ! python -m pytest -q --junitxml="$report" \
             tests/test_integration/test_backend_process.py \
-            > "$RUNNER_TEMP/verification-logs/backend-tests.log" 2>&1; then
+            > "$RUNNER_TEMP/backend-tests.log" 2>&1; then
             echo "::error::Packaged backend integration tests failed. Reproduce them in the private checkout."
             exit 1
           fi

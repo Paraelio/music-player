@@ -47,7 +47,7 @@ class ReleaseInputsTest(unittest.TestCase):
             "repository": "Paraelio/music-player",
             "target": "linux-x86_64",
             "backend": {
-                "repository": "Caetanoag/muse-backend",
+                "repository": "Paraelio/music-backend",
                 "commit": "2c53e9cace74d18cd4583fe5d7d857bf1315e9ab",
             },
             "toolchain": {

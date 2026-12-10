@@ -1,10 +1,10 @@
-# Python dependencies for the pinned Muse Backend build (binary and dev extras).
+# Python dependencies for the pinned Paraelio Backend build (binary and dev extras).
 # Regeneration steps are documented in docs/release/dependencies.md.
 #
 aiosqlite==0.22.1 \
     --hash=sha256:043e0bd78d32888c0a9ca90fc788b38796843360c855a7262a532813133a0650 \
     --hash=sha256:21c002eb13823fad740196c5a2e9d8e62f6243bd9e7e4a1f87fb5e44ecb4fceb
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 altgraph==0.17.5 \
     --hash=sha256:c87b395dd12fabde9c99573a9749d67da8d29ef9de0125c7f536699b4a9bc9e7 \
     --hash=sha256:f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597
@@ -12,7 +12,7 @@ altgraph==0.17.5 \
 anyascii==0.3.3 \
     --hash=sha256:c94e9dd9d47b3d9494eca305fef9447d00b4bf1a32aff85aa746fa3ec7fb95c3 \
     --hash=sha256:f5ab5e53c8781a36b5a40e1296a0eeda2f48c649ef10c3921c1381b1d00dee7a
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 brotli==1.2.1 \
     --hash=sha256:0023348c448140a6ea71615eba331835c971d38ae8acf8a89b4e963b1f38f131 \
     --hash=sha256:00a50d063aae2e69c2eb28818ccf6dc3e51f2ea5b74e3c2082a47943ee23f399 \
@@ -443,7 +443,7 @@ charset-normalizer==3.5.3 \
 click==8.5.1 \
     --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37 \
     --hash=sha256:9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 coverage[toml]==7.18.0 \
     --hash=sha256:019291ddc4e663c4e3c9ca2e93b4928333d117019c9760b827b287dd8f88e1c2 \
     --hash=sha256:041b7da73462294b32e63d85556a58f28465e3b5b368069553d3e4f5414852e6 \
@@ -685,13 +685,13 @@ dbus-fast==5.2.0 \
     --hash=sha256:fc04ca465f9d9847aa4273efe85da8fed82988004f1002b833df788f48fc0ecd \
     --hash=sha256:fc5845602cd734e01bcee84fc2ff08642987d95d42edb434d048103905d3173f \
     --hash=sha256:ff55fddbc7567cb39f10b5d7e9bed1f2b19c88fc1d18c86fa67ca06becfe8fe7
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 hatchling==1.33.0 \
     --hash=sha256:415290b84f464d2884303fca8974d38e7b85579069fab02a15db0828fbb1446d \
     --hash=sha256:4c422bd4d554fcff5de5b73e9596f85e41e9f97f7e553d8f7595ecb31a627bef
     # via
     #   -r /work/build.in
-    #   muse-backend (pyproject.toml)
+    #   paraelio-backend (pyproject.toml)
 idna==3.21 \
     --hash=sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb \
     --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
@@ -717,7 +717,7 @@ packaging==26.4 \
     --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
     # via
     #   hatchling
-    #   muse-backend (pyproject.toml)
+    #   paraelio-backend (pyproject.toml)
     #   pyinstaller
     #   pyinstaller-hooks-contrib
     #   pytest
@@ -785,7 +785,7 @@ pycryptodomex==3.24.2 \
     --hash=sha256:fe43b58a7d4a9c6aa33490f04eab4ffcd72320842dfddf1774357a54eebf09fc \
     --hash=sha256:feea36c026018e665503555d22c6d5ba32f4a4e4465cb553f56ede8b745a5e05
     # via
-    #   muse-backend (pyproject.toml)
+    #   paraelio-backend (pyproject.toml)
     #   yt-dlp
 pygments==2.21.0 \
     --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9 \
@@ -804,7 +804,7 @@ pyinstaller==6.22.3 \
     --hash=sha256:a2b6fc26601e8c2596c3d54981566934a3382e85d05d0fe91b55b6a8dcc6b282 \
     --hash=sha256:ea240b5dfa831ff673c97505eee0ec24670bccf71396c83109440348944c83d0 \
     --hash=sha256:f82d0fb89f21c3ed6f482ee16f341bc59e8a31dbabb9bae9ef04e53ade4dc0d9
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 pyinstaller-hooks-contrib==2026.11 \
     --hash=sha256:20709535dc4e30d19b1767097ce622f40e12c3112b88d084a1289d01f1183f1b \
     --hash=sha256:f7e95f6fccc8a7120464fb3cd2bcaad8e89009665290cedb1e72231fc0314de8
@@ -812,26 +812,26 @@ pyinstaller-hooks-contrib==2026.11 \
 pyright==1.1.414 \
     --hash=sha256:2a6b4b3298c9eec174c5ed83bd338de6eee82df2992f3e1930e6199d381be36f \
     --hash=sha256:523c0a97c60da6333234955c277730c9cf4f5bd6d5399e7b7d2b0fc5d3599524
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 pytest==9.2.0 \
     --hash=sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588 \
     --hash=sha256:97c4f3b1f3c7414aa36465e09b8220f1d03627993bd51b1282e193753c80557b
     # via
-    #   muse-backend (pyproject.toml)
+    #   paraelio-backend (pyproject.toml)
     #   pytest-asyncio
     #   pytest-cov
 pytest-asyncio==1.5.0 \
     --hash=sha256:557f255ee03cc84f84a8d5f438bc9c6e0f714bf86970ae743c7ecb5a38d7e07d \
     --hash=sha256:92c8fa83ca419fd0d4bd6a34df6520dae435841d3733c319343249492adf37f7
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 pytest-cov==7.1.0 \
     --hash=sha256:30674f2b5f6351aa09702a9c8c364f6a01c27aae0c1366ae8016160d1efc56b2 \
     --hash=sha256:a0461110b7865f9a271aa1b51e516c9a95de9d696734a2f71e3e78f46e1d4678
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 python-mpv==1.0.8 \
     --hash=sha256:017fa359da059c831a94c419083491903e6d2f7c81b9841c33c196cabf4b3fe3 \
     --hash=sha256:b5296403e990fb7348df4ca2211937a030f524bf638657bda7e45a00bc2df0cd
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 requests==2.34.2 \
     --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0 \
     --hash=sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed
@@ -857,11 +857,11 @@ ruff==0.17.6 \
     --hash=sha256:d8b14e1473dc86ab9069cf7a2ba5041dc012f59110201844ed04cfddf07055a0 \
     --hash=sha256:fb589e032806bb942e4fb526f30b80a1a64112147ed9f1d38cc3de2e255b6f45 \
     --hash=sha256:fd661702202a89c00a4c9d0339008805fa5876bfa1c57e165495c2e62230dfbf
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 secretstorage==3.5.0 ; sys_platform == "linux" \
     --hash=sha256:0ce65888c0725fcb2c5bc0fdb8e5438eece02c523557ea40ce0703c266248137 \
     --hash=sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 tomlkit==0.15.3 \
     --hash=sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1 \
     --hash=sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81
@@ -1041,7 +1041,7 @@ websockets==17.4 \
 yt-dlp[default]==2026.12.6 \
     --hash=sha256:3001cfa50c0f272c708a4c4b309fbfd0548334ae85b09d5488e338d878c62a75 \
     --hash=sha256:68889fa4cd4a5fc89487cd0c53bb7e33ec1ec8213df249604a6a6bb7adde1992
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 yt-dlp-ejs==0.9.0 \
     --hash=sha256:26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b \
     --hash=sha256:2a2c83c142f2db31bb088bbd40eb29ea3cd4740d501d7d4d895a7d29f3582561
@@ -1049,7 +1049,7 @@ yt-dlp-ejs==0.9.0 \
 ytmusicapi==1.12.4 \
     --hash=sha256:6f2dd849f76850c8053cd40ecd7ae26e1195c0874463784a5203158a1ac453b0 \
     --hash=sha256:bb9e827aba9f9dac956583c9c9bb6de738a810721d449ab9fd4bb58457fd6d59
-    # via muse-backend (pyproject.toml)
+    # via paraelio-backend (pyproject.toml)
 
 # The following packages are considered to be unsafe in a requirements file:
 setuptools==84.2.1 \

@@ -37,6 +37,7 @@ class ReleasePackageTest(unittest.TestCase):
     def build_info(self):
         return {
             "paraelio": {"sha": "a" * 40, "version": VERSION},
+            "paraelio_backend": {"sha": "b" * 40, "version": "1.4.2"},
             "muse_backend": {"sha": "b" * 40, "version": "1.4.2"},
             "release_lock": {"schema_version": 1, "backend": {"commit": "b" * 40}},
             "build_environment": {
@@ -115,6 +116,13 @@ class ReleasePackageTest(unittest.TestCase):
         result = self.run_script()
         self.assertEqual(result.returncode, 1)
         self.assertIn("archive SHA-256 is", result.stderr)
+
+    def test_rejects_inconsistent_legacy_backend_metadata(self):
+        info = self.build_info()
+        info["muse_backend"]["version"] = "1.4.1"
+        result = self.run_script(self.make_archive(info=info))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("incompatible legacy backend metadata", result.stderr)
 
     def test_rejects_a_missing_member(self):
         members = {

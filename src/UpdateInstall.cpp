@@ -10,6 +10,15 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+QString bundledBackendPath(const QString &binDirectory)
+{
+    const QDir bin(binDirectory);
+    const auto backend = bin.filePath(BackendPath);
+    // The v1.6.10 updater installs the archive member under its legacy name.
+    const QFileInfo info(backend);
+    return info.exists() || info.isSymLink() ? backend : bin.filePath(LegacyBackendPath);
+}
+
 QString updateInstallationRoot()
 {
     const auto dataPath = qEnvironmentVariable("XDG_DATA_HOME");
@@ -68,7 +77,8 @@ bool isManagedInstallation(const QString &root)
     if (canonicalRoot.isEmpty())
         return false;
     const QStringList directories{"", "/bin", "/bin/paraelio-runtime"};
-    const QStringList files{"/install.sh", "/bin/paraelio", "/bin/paraelio-runtime/muse-backend",
+    const auto backend = bundledBackendPath(cleanRoot + "/bin").mid(cleanRoot.size());
+    const QStringList files{"/install.sh", "/bin/paraelio", backend,
                            "/bin/paraelio-runtime/LICENSE", "/LICENSE", "/ARTWORK.md",
                            "/paraelio.desktop", "/paraelio.png"};
     for (const auto &relative : directories) {

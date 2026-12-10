@@ -24,7 +24,7 @@ fail() {
 }
 
 validate_files() {
-    for executable in "$2/paraelio" "$2/paraelio-runtime/muse-backend"; do
+    for executable in "$2/paraelio" "$3"; do
         [ -f "$executable" ] && [ -x "$executable" ] ||
             fail "$1: missing or non-executable file: $executable"
     done
@@ -95,13 +95,13 @@ if [ "$check" = false ]; then
     while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in
             CMAKE_PROJECT_NAME:*=*) project=${line#*=} ;;
-            MUSE_BACKEND_DIR:*=*) backend=${line#*=} ;;
+            PARAELIO_BACKEND_DIR:*=*) backend=${line#*=} ;;
             CMAKE_INSTALL_BINDIR:*=*) bindir=${line#*=} ;;
         esac
     done < "$cache" || fail "reading the build cache: $cache"
 
     [ "$project" = Paraelio ] && [ -n "$backend" ] && [ "$bindir" = bin ] ||
-        fail "validating $cache: expected a Paraelio Music build with MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
+        fail "validating $cache: expected a Paraelio Music build with PARAELIO_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
 
     temporary_dir=${TMPDIR:-/tmp}
     case "$temporary_dir" in
@@ -114,18 +114,21 @@ if [ "$check" = false ]; then
     trap 'exit 1' HUP INT TERM
     env -u DESTDIR cmake --install "$build_dir" --prefix "$stage" ||
         fail "staging the Paraelio Music build: $build_dir"
-    validate_files 'validating staged files' "$stage/bin"
+    validate_files 'validating staged files' "$stage/bin" "$stage/bin/paraelio-runtime/paraelio-backend"
 
-    copy_file 755 "$stage/bin/paraelio-runtime/muse-backend" "$destination/paraelio-runtime/muse-backend"
+    copy_file 755 "$stage/bin/paraelio-runtime/paraelio-backend" "$destination/paraelio-runtime/paraelio-backend"
     copy_file 644 "$stage/bin/paraelio-runtime/LICENSE" "$destination/paraelio-runtime/LICENSE"
     copy_file 755 "$stage/bin/paraelio" "$destination/paraelio"
 fi
 
-validate_files 'validating installed files' "$destination"
+installed_backend=$destination/paraelio-runtime/paraelio-backend
+if [ "$check" = true ] && [ ! -e "$installed_backend" ] && [ ! -L "$installed_backend" ]; then
+    installed_backend=$destination/paraelio-runtime/muse-backend
+fi
+validate_files 'validating installed files' "$destination" "$installed_backend"
 QT_QPA_PLATFORM=offscreen "$destination/paraelio" --version ||
     fail "running $destination/paraelio --version"
-"$destination/paraelio-runtime/muse-backend" --version ||
-    fail "running $destination/paraelio-runtime/muse-backend --version"
+"$installed_backend" --version || fail "running $installed_backend --version"
 
 if [ "$check" = true ]; then
     printf 'Verified Paraelio Music at %s/paraelio\n' "$destination"

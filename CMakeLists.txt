@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
-project(Paraelio VERSION 1.6.10 LANGUAGES CXX)
+project(Paraelio VERSION 1.6.11 LANGUAGES CXX)
 
-set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
+set(PARAELIO_BACKEND_DIR "" CACHE PATH "Paraelio Backend checkout with a built dist/paraelio-backend")
 
 find_package(Qt6 6.7 REQUIRED COMPONENTS Quick QuickControls2 Network)
 qt_standard_project_setup(REQUIRES 6.7)
@@ -68,21 +68,21 @@ include(GNUInstallDirs)
 install(TARGETS paraelio RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE ARTWORK.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/paraelio)
 
-if(NOT MUSE_BACKEND_DIR STREQUAL "")
-    set(backend_executable "${MUSE_BACKEND_DIR}/dist/muse-backend")
-    set(backend_license "${MUSE_BACKEND_DIR}/LICENSE")
+if(NOT PARAELIO_BACKEND_DIR STREQUAL "")
+    set(backend_executable "${PARAELIO_BACKEND_DIR}/dist/paraelio-backend")
+    set(backend_license "${PARAELIO_BACKEND_DIR}/LICENSE")
     execute_process(COMMAND test -f "${backend_executable}" -a -x "${backend_executable}"
         RESULT_VARIABLE backend_executable_check)
     if(NOT backend_executable_check STREQUAL "0")
-        message(FATAL_ERROR "MUSE_BACKEND_DIR must contain an executable at ${backend_executable}")
+        message(FATAL_ERROR "PARAELIO_BACKEND_DIR must contain an executable at ${backend_executable}")
     endif()
     if(NOT EXISTS "${backend_license}" OR IS_DIRECTORY "${backend_license}")
-        message(FATAL_ERROR "MUSE_BACKEND_DIR must contain the backend license at ${backend_license}")
+        message(FATAL_ERROR "PARAELIO_BACKEND_DIR must contain the backend license at ${backend_license}")
     endif()
 
     set(backend_runtime_dir paraelio-runtime)
     set(backend_build_dir "$<TARGET_FILE_DIR:paraelio>/${backend_runtime_dir}")
-    target_compile_definitions(paraelio PRIVATE PARAELIO_BACKEND_PATH="${backend_runtime_dir}/muse-backend")
+    target_compile_definitions(paraelio PRIVATE PARAELIO_BUNDLED_BACKEND)
     add_custom_target(paraelio_runtime
         COMMAND ${CMAKE_COMMAND} -E make_directory "${backend_build_dir}"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -91,7 +91,7 @@ if(NOT MUSE_BACKEND_DIR STREQUAL "")
     )
     add_dependencies(paraelio paraelio_runtime)
 
-    install(PROGRAMS "${backend_build_dir}/muse-backend" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
+    install(PROGRAMS "${backend_build_dir}/paraelio-backend" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     install(FILES "${backend_build_dir}/LICENSE" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     if(CMAKE_INSTALL_BINDIR STREQUAL "bin")
         install(TARGETS paraelio-updater RUNTIME DESTINATION bin)

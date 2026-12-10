@@ -57,14 +57,16 @@ Check the binary is present and reports its version:
 
 ```sh
 root="${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation"
-"$root/bin/paraelio-runtime/muse-backend" --version
+backend="$root/bin/paraelio-runtime/paraelio-backend"
+[ -x "$backend" ] || backend="$root/bin/paraelio-runtime/muse-backend"
+"$backend" --version
 ```
 
 Close the player before testing the backend separately. If no independent
 backend is already running, start it in a terminal:
 
 ```sh
-"$root/bin/paraelio-runtime/muse-backend" serve
+"$backend" serve
 ```
 
 Inspect the terminal output, then open the player in another terminal.

@@ -30,6 +30,14 @@ manifest plus the actual runner image and system package versions in
 
 ## Updating the backend
 
+The private source repository is `Paraelio/music-backend`. When integrating the
+rename, merge the backend change and verify the commit on that repository's
+`main`. If the merge rewrites the SHA, update `backend.commit` before integrating
+the frontend. Configure
+`PARAELIO_BACKEND_READ_TOKEN` in the `release-build` environment with Contents
+read permission for that repository. Confirm preflight can access the pinned
+commit before tagging a release.
+
 1. Select a commit that is on the backend `main` branch and whose own tests
    pass. Record the full 40-character SHA.
 2. Update `backend.commit` in `release.lock.json`. Never use a branch or tag
@@ -38,7 +46,7 @@ manifest plus the actual runner image and system package versions in
    3.12.16 and `pip-tools==7.5.2`:
 
    ```sh
-   backend=/path/to/muse-backend
+   backend=/path/to/music-backend
    work=$(mktemp -d)
    printf 'hatchling>=1.14\n' > "$work/build.in"
    docker run --rm -v "$backend:/src" -v "$work:/work" \
@@ -55,7 +63,7 @@ manifest plus the actual runner image and system package versions in
    restore this header:
 
    ```text
-   # Python dependencies for the pinned Muse Backend build (binary and dev extras).
+   # Python dependencies for the pinned Paraelio Backend build (binary and dev extras).
    # Regeneration steps are documented in docs/release/dependencies.md.
    #
    ```

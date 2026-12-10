@@ -56,7 +56,7 @@ class ReleaseScriptTest(unittest.TestCase):
     def write_manifest(self, **overrides):
         manifest = {
             "backend": {
-                "repository": "owner/muse-backend",
+                "repository": "owner/music-backend",
                 "commit": "1" * 40,
             },
             "toolchain": {"qt": "6.8.3"},
@@ -163,7 +163,15 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
         self.write_executable(
             "gh",
             """\
-            printf '%s\\n' "${FAKE_GH_SHA}"
+            case $2 in
+                repos/owner/music-backend)
+                    printf 'owner/music-backend\\t%s\\n' "${FAKE_GH_VISIBILITY:-private}"
+                    ;;
+                repos/owner/music-backend/compare/*...main?per_page=1)
+                    printf '%s\\n' "${FAKE_GH_SHA}"
+                    ;;
+                *) exit 2 ;;
+            esac
             """,
         )
 
@@ -176,20 +184,29 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
             env={"FAKE_GH_SHA": "1" * 40},
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output.read_text(), f"commit={'1' * 40}\n")
+        self.assertEqual(output.read_text(), f"repository=owner/music-backend\ncommit={'1' * 40}\n")
 
-    def test_rejects_a_commit_that_the_api_does_not_return(self):
+    def test_rejects_a_public_backend_repository(self):
+        result = self.run_script(
+            "validate-backend-commit.sh",
+            "--manifest", self.manifest,
+            env={"FAKE_GH_SHA": "1" * 40, "FAKE_GH_VISIBILITY": "public"},
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Expected the private Paraelio Backend repository", result.stderr)
+
+    def test_rejects_a_commit_off_main(self):
         result = self.run_script(
             "validate-backend-commit.sh",
             "--manifest", self.manifest,
             env={"FAKE_GH_SHA": "2" * 40},
         )
         self.assertEqual(result.returncode, 1)
-        self.assertIn("is not available", result.stderr)
+        self.assertIn("is not on owner/music-backend main", result.stderr)
 
     def test_rejects_an_invalid_commit(self):
         manifest = self.write_manifest(
-            backend={"repository": "owner/muse-backend", "commit": "main"}
+            backend={"repository": "owner/music-backend", "commit": "main"}
         )
         result = self.run_script(
             "validate-backend-commit.sh", "--manifest", manifest
@@ -452,7 +469,7 @@ class ReportCcacheTest(ReleaseScriptTest):
 class BuildBackendTest(ReleaseScriptTest):
     def setUp(self):
         super().setUp()
-        self.backend = self.root / "muse-backend"
+        self.backend = self.root / "music-backend"
         self.backend.mkdir()
         self.requirements = self.root / "backend-requirements.txt"
         self.requirements.write_text("pytest==9.2.0\n")
@@ -507,7 +524,7 @@ class BuildBackendTest(ReleaseScriptTest):
     def test_reports_a_failed_build_without_printing_its_log(self):
         result = self.build(FAKE_FAIL_BUILD="1")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("Muse Backend build failed", result.stderr)
+        self.assertIn("Paraelio Backend build failed", result.stderr)
         self.assertIn("build.log", result.stderr)
 
 
