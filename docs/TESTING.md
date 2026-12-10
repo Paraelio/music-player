@@ -93,7 +93,6 @@ The CMake configuration registers these suites:
 | `playlist` | Playlist management |
 | `preferences` | Playback preferences |
 | `lyrics` | Lyrics |
-| `downloads` | Offline downloads |
 | `updaters` | Update discovery and download |
 | `appearance` | Appearance settings |
 
