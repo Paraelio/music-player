@@ -162,9 +162,6 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
           else
               m_client.request(command, args, std::move(callback));
       }, [this] { return restartManagedBackend(); }),
-      m_downloads([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
-          m_client.request(command, args, std::move(callback), 15000);
-      }),
       m_lyrics([this](const QJsonObject &args, SocketClient::Callback callback) {
           m_client.request("lyrics", args, std::move(callback), 15000);
       }),
@@ -402,7 +399,6 @@ void PlayerController::poll()
         if (newInstance || revision != m_revision) {
             m_instance = instance;
             m_revision = revision;
-            m_downloads.refresh();
             refreshSnapshots(newInstance || m_queueVisible);
         } else {
             poll();
@@ -474,7 +470,6 @@ void PlayerController::snapshotReady()
         m_backoffMs = InitialBackoff;
         emit connectionChanged();
         m_account.setConnected(true);
-        m_downloads.setConnected(true);
         if (m_section != "now")
             refreshBrowser();
     }
@@ -521,7 +516,6 @@ void PlayerController::reconnect(const QString &error, bool retryRequired)
         emit browserChanged();
     }
     m_account.setConnected(false);
-    m_downloads.setConnected(false);
     emit connectionChanged();
     if (!m_retryRequired) {
         m_retry.start(m_backoffMs);
@@ -689,9 +683,7 @@ void PlayerController::rate(const QString &rating)
 
 void PlayerController::playTrack(const QString &id)
 {
-    if (id.startsWith("local:"))
-        submit("download_play", {{"id", id.mid(6)}});
-    else if (!id.trimmed().isEmpty())
+    if (!id.trimmed().isEmpty())
         submit("play", {{"video_id", id}});
 }
 
