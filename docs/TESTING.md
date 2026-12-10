@@ -12,7 +12,7 @@ a live Muse Backend service, or a GitHub token.
 - libarchive development files, Python 3, Bash, GNU coreutils and jq.
 - A working local Unix socket and the Qt offscreen platform plugin.
 
-Use the private backend checkout only for full package integration tests.
+Use the backend checkout for full package integration tests.
 
 ## Quick checks
 
