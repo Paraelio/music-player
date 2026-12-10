@@ -114,15 +114,15 @@ jobs:
           repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
           token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN }}
-          path: paraelio-backend
+          path: music-backend
           persist-credentials: false
 
       - name: Build the backend
-        working-directory: paraelio-backend
+        working-directory: music-backend
         run: ../scripts/build-backend.sh
 
       - name: Check the backend binary before uploading it
-        working-directory: paraelio-backend
+        working-directory: music-backend
         run: |
           export PARAELIO_TEST_BINARY="$PWD/dist/paraelio-backend"
           if ! python -m pytest -q \
@@ -142,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           output="$RUNNER_TEMP/release"
-          scripts/package-release.sh "$GITHUB_WORKSPACE/paraelio-backend" "$output" "$RELEASE_TAG"
+          scripts/package-release.sh "$GITHUB_WORKSPACE/music-backend" "$output" "$RELEASE_TAG"
           cd "$output"
           sha256sum --check -- *.sha256
 
@@ -184,7 +184,7 @@ jobs:
           repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
           token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN }}
-          path: paraelio-backend
+          path: music-backend
           persist-credentials: false
 
       - name: Install Linux dependencies
@@ -202,7 +202,7 @@ jobs:
           set -euo pipefail
           scripts/retry.sh --attempts 3 --delay 5 --timeout 300 \
             python -m pip install --require-hashes -r release/backend-requirements.txt
-          if ! python -m pip install --no-cache-dir --no-build-isolation --no-deps ./paraelio-backend \
+          if ! python -m pip install --no-cache-dir --no-build-isolation --no-deps ./music-backend \
             > "$RUNNER_TEMP/backend-install.log" 2>&1; then
             echo "::error::Backend installation failed. Reproduce the install in the private checkout."
             exit 1
@@ -238,7 +238,7 @@ jobs:
             "$RUNNER_TEMP/legacy/paraelio-$legacy_version-linux-x86_64.tar.gz"
 
       - name: Test the packaged backend process
-        working-directory: paraelio-backend
+        working-directory: music-backend
         env:
           PARAELIO_TEST_BINARY: ${{ runner.temp }}/verification-logs/extracted package/paraelio-linux/bin/paraelio-runtime/muse-backend
         run: |
