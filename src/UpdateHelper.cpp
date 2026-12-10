@@ -94,16 +94,16 @@ StartupCheck checkStartup(const QString &root, const QString &version, const QSt
     if (!file.open(QIODevice::ReadOnly) || file.size() > 4096)
         return StartupCheck::Failed;
     const auto metadata = QJsonDocument::fromJson(file.readAll()).object();
-    const auto backendVersion = metadata.value("muse_backend").toObject().value("version").toString();
+    const auto backendVersion = metadata.value("paraelio_backend").toObject().value("version").toString();
     if (metadata.value("paraelio").toObject().value("version").toString() != version
         || backendVersion.isEmpty()
         || probe(root + "/bin/paraelio", "--update-probe", workspace).output != "Paraelio " + version)
         return StartupCheck::Failed;
 
-    const auto backend = probe(root + "/bin/paraelio-runtime/muse-backend", "--version", workspace, true);
+    const auto backend = probe(root + "/bin/" + BackendPath, "--version", workspace, true);
     if (backend.cacheUnavailable)
         return StartupCheck::CacheUnavailable;
-    return backend.output == "muse-backend, version " + backendVersion
+    return backend.output == "paraelio-backend, version " + backendVersion
         ? StartupCheck::Passed : StartupCheck::Failed;
 }
 
@@ -124,7 +124,7 @@ bool exchange(const QString &first, const QString &second)
 bool bundleIsRunning(const QString &root)
 {
     const auto paraelio = QFileInfo(root + "/bin/paraelio").canonicalFilePath();
-    const auto backend = QFileInfo(root + "/bin/paraelio-runtime/muse-backend").canonicalFilePath();
+    const auto backend = QFileInfo(bundledBackendPath(root + "/bin")).canonicalFilePath();
     if (paraelio.isEmpty() || backend.isEmpty())
         return true;
     const QDir proc("/proc");
