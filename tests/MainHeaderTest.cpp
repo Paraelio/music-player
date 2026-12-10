@@ -87,8 +87,8 @@ private slots:
 
         auto *repeater = findItem(window, QStringLiteral("navigationRepeater"));
         QVERIFY(repeater);
-        QCOMPARE(repeater->property("count").toInt(), 6);
-        QCOMPARE(navigation->width(), 247.0);
+        QCOMPARE(repeater->property("count").toInt(), 5);
+        QCOMPARE(navigation->width(), 207.0);
         auto *label = repeatedItem(repeater, 0);
         QVERIFY(label);
         QVERIFY(!label->property("showLabel").toBool());
@@ -112,7 +112,7 @@ private slots:
         auto *repeater = findItem(window, QStringLiteral("navigationRepeater"));
         QVERIFY(repeater);
 
-        const QList<QPair<int, QString>> sections{{2, QStringLiteral("search")}, {5, QStringLiteral("downloads")}};
+        const QList<QPair<int, QString>> sections{{2, QStringLiteral("search")}, {4, QStringLiteral("history")}};
         for (const auto &[index, section] : sections) {
             auto *button = repeatedItem(repeater, index);
             QVERIFY(button);
