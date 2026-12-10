@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [1.6.10]
+
+This release removes the offline audio downloads feature from the frontend.
+
+### Removed
+
+- Remove the offline audio downloads feature from the frontend, including its
+  navigation entry, the `Ctrl+D` shortcut and the downloads dialog. The frontend
+  no longer issues the related backend download commands. Audio files downloaded
+  previously remain on disk.
+
 ## [1.6.9]
 
 This release restores album artwork in album track lists and playback.

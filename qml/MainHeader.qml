@@ -70,8 +70,7 @@ Item {
                     {key: "home", label: qsTr("Início")},
                     {key: "search", label: qsTr("Buscar")},
                     {key: "library", label: qsTr("Biblioteca")},
-                    {key: "history", label: qsTr("Histórico")},
-                    {key: "downloads", label: qsTr("Downloads")}
+                    {key: "history", label: qsTr("Histórico")}
                 ]
 
                 ActionButton {

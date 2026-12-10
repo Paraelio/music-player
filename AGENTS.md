@@ -17,9 +17,9 @@
   replies, timeouts and transport errors.
 - `src/PlayerController.*`: owns connection/reconnection, playback, queue and
   browsing, and aggregates the other controllers.
-- `src/*Controller.*`: account, playlist, downloads, lyrics, preferences and
-  update logic. `src/Appearance.*` and `src/Artwork.*` handle theming and
-  artwork. `qml/` holds the interface, `tests/` the C++/Qt and Python suites,
+- `src/*Controller.*`: account, playlist, lyrics, preferences and update
+  logic. `src/Appearance.*` and `src/Artwork.*` handle theming and artwork.
+  `qml/` holds the interface, `tests/` the C++/Qt and Python suites,
   `scripts/` packaging and installers, `assets/` icons and screenshots.
 
 ## Build and run
@@ -51,8 +51,8 @@ ctest --test-dir build/tests --output-on-failure
 
 - Run one suite with `ctest --test-dir build/tests -R '^account$' --output-on-failure`.
   Registered names: `discovery`, `runtime_recovery`, `account`, `main_header`,
-  `browser_catalog`, `playlist`, `preferences`, `lyrics`, `downloads`,
-  `updaters`, `appearance`. Note `updaters` is the `update_test` target, so
+  `browser_catalog`, `playlist`, `preferences`, `lyrics`, `updaters`,
+  `appearance`. Note `updaters` is the `update_test` target, so
   build that target before running it alone.
 - Python suite: `python3 -m unittest discover -s tests -v`. The publisher tests
   use a fake `gh` and do not touch GitHub.

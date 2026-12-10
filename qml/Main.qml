@@ -82,7 +82,6 @@ ApplicationWindow {
 
     Shortcut { sequence: "F11"; onActivated: window.toggleFullscreen() }
     Shortcut { sequence: "Ctrl+F"; onActivated: window.switchSection("search") }
-    Shortcut { sequence: "Ctrl+D"; onActivated: downloadsDialog.open() }
     Shortcut { sequence: "Ctrl+J"; onActivated: queue.opened ? queue.close() : queue.open() }
     Shortcut {
         sequence: "Escape"
@@ -204,12 +203,7 @@ ApplicationWindow {
             section: window.player.section
             accent: window.accent
             fullScreen: window.fullScreen
-            onSectionRequested: (section) => {
-                if (section === "downloads")
-                    downloadsDialog.open()
-                else
-                    window.switchSection(section)
-            }
+            onSectionRequested: (section) => window.switchSection(section)
             onFullscreenRequested: window.toggleFullscreen()
         }
 
@@ -430,16 +424,6 @@ ApplicationWindow {
         width: Math.min(500, window.width - 32)
         account: window.player.account
         accent: window.accent
-    }
-
-    DownloadsDialog {
-        id: downloadsDialog
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(660, window.width - 28)
-        height: Math.min(520, window.height - 42)
-        downloads: window.player.downloads
-        accent: window.accent
-        onRecordingPlayed: window.switchSection("now")
     }
 
     PreferencesDialog {
