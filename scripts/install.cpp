@@ -25,7 +25,7 @@ constexpr char usage[] = R"(Usage: install-paraelio (--local | --global) [--buil
   --check           Verify the installed files and versions without using the build
 )";
 
-const fs::path backendPath = "paraelio-runtime/muse-backend";
+const fs::path backendPath = "paraelio-runtime/paraelio-backend";
 const fs::path licensePath = "paraelio-runtime/LICENSE";
 
 int usageError(const std::string &message)
@@ -116,7 +116,7 @@ void validateCache(const fs::path &buildDir)
         const auto key = line.substr(0, colon);
         if (key == "CMAKE_PROJECT_NAME")
             project = line.substr(equals + 1);
-        else if (key == "MUSE_BACKEND_DIR")
+        else if (key == "PARAELIO_BACKEND_DIR")
             backend = line.substr(equals + 1);
         else if (key == "CMAKE_INSTALL_BINDIR")
             bindir = line.substr(equals + 1);
@@ -125,20 +125,24 @@ void validateCache(const fs::path &buildDir)
         throw std::runtime_error(readError);
     if (project != "Paraelio" || backend.empty() || bindir != "bin") {
         throw std::runtime_error("validating " + cache.string() + ": expected a Paraelio Music build with "
-                                 "MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin");
+                                 "PARAELIO_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin");
     }
 }
 
-void validateFiles(const std::string &step, const fs::path &directory)
+fs::path validateFiles(const std::string &step, const fs::path &directory, bool allowLegacy = false)
 {
     std::error_code error;
-    for (const auto &executable : {directory / "paraelio", directory / backendPath}) {
+    auto backend = directory / backendPath;
+    if (allowLegacy && fs::symlink_status(backend, error).type() == fs::file_type::not_found)
+        backend = directory / "paraelio-runtime/muse-backend";
+    for (const auto &executable : {directory / "paraelio", backend}) {
         if (!fs::is_regular_file(executable, error) || access(executable.c_str(), X_OK) != 0)
             throw std::runtime_error(step + ": missing or non-executable file: " + executable.string());
     }
     const auto license = directory / licensePath;
     if (!fs::is_regular_file(license, error) || std::ifstream(license, std::ios::binary).peek() == EOF)
         throw std::runtime_error(step + ": missing, unreadable or empty license: " + license.string());
+    return backend;
 }
 
 void copyFile(const fs::path &source, const fs::path &target, const char *permissions, bool global)
@@ -216,9 +220,8 @@ int main(int argc, char *argv[])
             install(buildDir, destination, global);
         }
 
-        validateFiles("validating installed files", destination);
+        const auto backend = validateFiles("validating installed files", destination, check).string();
         const auto launcher = (destination / "paraelio").string();
-        const auto backend = (destination / backendPath).string();
         run("running " + launcher + " --version", {"env", "QT_QPA_PLATFORM=offscreen", launcher, "--version"});
         run("running " + backend + " --version", {backend, "--version"});
         std::cout << (check ? "Verified" : "Installed") << " Paraelio Music at " << launcher << '\n';
