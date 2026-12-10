@@ -19,6 +19,7 @@ import unittest
 
 HELPER = os.environ.get("PARAELIO_TEST_UPDATER")
 LEGACY_ARCHIVE = os.environ.get("PARAELIO_LEGACY_ARCHIVE")
+CANDIDATE_ARCHIVE = os.environ.get("PARAELIO_CANDIDATE_ARCHIVE")
 SOURCE = Path(__file__).resolve().parents[1]
 
 
@@ -36,6 +37,8 @@ class UpdateInstallerTest(unittest.TestCase):
             "XDG_CONFIG_HOME": str(self.root / "config"),
             "XDG_CACHE_HOME": str(self.root / "cache"),
             "XDG_STATE_HOME": str(self.root / "state"),
+            "QT_QPA_PLATFORM": "offscreen",
+            "QT_QUICK_BACKEND": "software",
             "PARAELIO_TEST_RESTART": str(self.root / "restarted"),
         }
         self.installation = self.data / "paraelio-installation"
@@ -55,7 +58,7 @@ class UpdateInstallerTest(unittest.TestCase):
             'esac\n'
         ), 0o755)
         self.write(root / "bin/paraelio-runtime/muse-backend",
-                   '#!/bin/sh\nprintf "muse-backend, version 2.1.0\\n"\n', 0o755)
+                   '#!/bin/sh\nprintf "%s, version 2.1.0\\n" "${0##*/}"\n', 0o755)
         self.write(root / "bin/paraelio-runtime/LICENSE", "backend license\n")
         updater = root / "bin/paraelio-updater"
         shutil.copy2(HELPER, updater)
@@ -66,6 +69,7 @@ class UpdateInstallerTest(unittest.TestCase):
         shutil.copy2(SOURCE / "scripts/install-desktop.sh", root / "install.sh")
         self.write(root / "build-info.json", json.dumps({
             "paraelio": {"version": version, "sha": "a" * 40},
+            "paraelio_backend": {"version": "2.1.0", "sha": "b" * 40},
             "muse_backend": {"version": "2.1.0", "sha": "b" * 40},
         }))
 
@@ -90,7 +94,8 @@ class UpdateInstallerTest(unittest.TestCase):
     def installed_version(self):
         return self.run_command(self.installation / "bin/paraelio", "--version").stdout.strip()
 
-    def prepare(self, candidate, version, *, corrupt_checksum=False, extra=None, check=True):
+    def prepare(self, candidate, version, *, corrupt_checksum=False, extra=None, check=True,
+                helper=HELPER):
         stage = Path(tempfile.mkdtemp(dir=self.data, prefix=".paraelio-update-"))
         archive = stage / "download.tar.gz"
         with tarfile.open(archive, "w:gz") as package:
@@ -101,13 +106,13 @@ class UpdateInstallerTest(unittest.TestCase):
         (stage / "download.sha256").write_text(
             f"{digest}  paraelio-{version}-linux-x86_64.tar.gz\n"
         )
-        return stage, self.run_command(HELPER, "prepare", stage, version, check=check)
+        return stage, self.run_command(helper, "prepare", stage, version, check=check)
 
-    def commit(self, stage, version, *, check=True):
+    def commit(self, stage, version, *, check=True, helper=HELPER, restart_args=()):
         parent = subprocess.Popen(["sleep", "0.1"])
         try:
             # Reap the fake launcher so the helper sees its PID disappear.
-            with subprocess.Popen([HELPER, "commit", stage, version, str(parent.pid)],
+            with subprocess.Popen([helper, "commit", stage, version, str(parent.pid), *restart_args],
                                   env=self.env, text=True, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE) as updater:
                 parent.wait(timeout=3)
@@ -214,6 +219,10 @@ class UpdateInstallerTest(unittest.TestCase):
         stage, _ = self.prepare(next_release, "1.4.1")
         self.commit(stage, "1.4.1")
         self.assertEqual(self.installed_version(), "Paraelio 1.4.1")
+        runtime = self.installation / "bin/paraelio-runtime"
+        self.assertFalse((runtime / "muse-backend").exists())
+        self.assertEqual(self.run_command(runtime / "paraelio-backend", "--version").stdout.strip(),
+                         "paraelio-backend, version 2.1.0")
         self.assertEqual((self.root / "restarted").read_text(), "success")
         self.assertEqual((self.root / "config/muse-backend/auth.json").read_text(), "preserve\n")
         self.assertEqual((self.data / "muse-backend/downloads/audio").read_text(), "offline\n")
@@ -280,16 +289,15 @@ class UpdateInstallerTest(unittest.TestCase):
 
     @unittest.skipUnless(LEGACY_ARCHIVE, "requires the published legacy archive")
     def test_published_legacy_artifact_upgrades_in_place(self):
-        published = self.root / "published-1.5.3"
+        published = self.root / "published-1.6.10"
         published.mkdir()
         with tarfile.open(LEGACY_ARCHIVE) as archive:
-            archive.extractall(published)
+            archive.extractall(published, filter="data")
         legacy = published / "paraelio-linux"
-        self.env["QT_QPA_PLATFORM"] = "offscreen"
 
         reported = self.run_command(legacy / "bin/paraelio", "--version").stdout.strip()
         probed = self.run_command(legacy / "bin/paraelio", "--update-probe").stdout.strip()
-        self.assertEqual(reported, "Paraelio 1.5.3")
+        self.assertEqual(reported, "Paraelio 1.6.10")
         self.assertEqual(probed, reported)
 
         recovery = self.root / "published-data"
@@ -297,29 +305,54 @@ class UpdateInstallerTest(unittest.TestCase):
         self.data = recovery
         self.installation = recovery / "paraelio-installation"
         self.run_command(legacy / "install.sh")
-        self.assertEqual(self.installed_version(), "Paraelio 1.5.3")
+        self.assertEqual(self.installed_version(), "Paraelio 1.6.10")
 
         profile = {
             self.root / "config/muse-backend/auth.json": "auth\n",
-            self.root / "config/muse-backend/settings.json": '{"mpris": {"enabled": true}}\n',
-            self.root / "state/muse-backend/session.json": "session\n",
+            self.root / "config/muse-backend/account.json": '{"account": "account"}\n',
+            self.root / "config/muse-backend/stream_cookies.txt": "cookies\n",
+            self.root / "config/muse-backend/config.toml": "[mpris]\nenabled = true\n",
+            self.root / "config/muse-backend/session.json": "session\n",
+            self.root / "config/muse-backend/history.db": "history\n",
             self.root / "cache/muse-backend/audio/track.bin": "audio\n",
             self.data / "muse-backend/downloads/track.ogg": "download\n",
-            self.data / "muse-backend/playlists/library.json": '{"playlists": []}\n',
             self.root / "config/paraelio/settings.ini": "[appearance]\nusePywal=true\n",
         }
         for path, contents in profile.items():
             self.write(path, contents)
 
-        candidate = self.root / "published-upgrade"
-        self.bundle(candidate, "1.6.0")
-        self.run_command(candidate / "install.sh", "--update")
-        self.assertEqual(self.installed_version(), "Paraelio 1.6.0")
+        # Run the actual updater shipped in v1.6.10. It requires the legacy
+        # archive filename, metadata and version output before committing.
+        helper = self.installation / "bin/paraelio-updater"
+        if CANDIDATE_ARCHIVE:
+            archive_path = Path(CANDIDATE_ARCHIVE)
+            version = archive_path.name.removeprefix("paraelio-").removesuffix("-linux-x86_64.tar.gz")
+            stage = Path(tempfile.mkdtemp(dir=self.data, prefix=".paraelio-update-"))
+            shutil.copyfile(archive_path, stage / "download.tar.gz")
+            shutil.copyfile(Path(f"{archive_path}.sha256"), stage / "download.sha256")
+            self.run_command(helper, "prepare", stage, version)
+        else:
+            version = "1.6.11"
+            candidate = self.root / "published-upgrade"
+            self.bundle(candidate, version)
+            stage, _ = self.prepare(candidate, version, helper=helper)
+
+        # The updater atomically exchanges the root, including its own executable.
+        # Exit the restarted application immediately; other checks exercise playback.
+        self.commit(stage, version, helper=helper, restart_args=("--version",))
+        self.assertEqual(self.installed_version(), f"Paraelio {version}")
+        runtime = self.installation / "bin/paraelio-runtime"
+        self.assertTrue((runtime / "muse-backend").is_file())
+        self.assertFalse((runtime / "paraelio-backend").exists())
         for path, contents in profile.items():
             self.assertEqual(path.read_text(), contents)
         self.assertEqual(len(list((self.data / "applications").glob("paraelio.desktop"))), 1)
         self.assertEqual(len(list((self.data / "icons/hicolor/scalable/apps").glob("paraelio.png"))), 1)
         self.assertEqual(list(self.data.glob(".paraelio-update-*")), [])
+        self.run_command(self.installation / "install.sh", "--uninstall")
+        self.assertFalse(self.installation.exists())
+        for path, contents in profile.items():
+            self.assertEqual(path.read_text(), contents)
 
     def test_update_under_symlinked_data_directory(self):
         storage = self.root / "storage"
@@ -455,7 +488,7 @@ class UpdateInstallerTest(unittest.TestCase):
             '[ "$TMPDIR" = "$PARAELIO_TEST_EXTRACTION_CACHE" ] || exit 1\n'
             '[ "$XDG_CACHE_HOME" != "${TMPDIR%/paraelio/backend-tmp}" ] || exit 1\n'
             'test -w "$TMPDIR" || exit 1\n'
-            'printf "muse-backend, version 2.1.0\\n"\n'
+            'printf "%s, version 2.1.0\\n" "${0##*/}"\n'
         ), 0o755)
 
         self.prepare(candidate, "1.4.1")
