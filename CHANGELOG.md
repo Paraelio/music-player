@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.6.9]
+
+This release restores album artwork in album track lists and playback.
+
+### Fixed
+
+- Show the album cover for album tracks that carry no thumbnail of their own,
+  in album listings, the playback queue and the now-playing view.
+
 ## [1.6.8]
 
 This hotfix addresses YouTube Music playback failures caused by HTTP 403 errors during audio streaming.
