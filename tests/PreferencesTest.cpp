@@ -25,7 +25,7 @@ struct Backend {
     int restarts = 0;
     int versionRequests = 0;
     bool versionAvailable = true;
-    QString versionReport = "=== muse-backend diagnostics ===\nVersion: 2.1.0\n";
+    QString versionReport = "=== paraelio-backend diagnostics ===\nVersion: 2.1.0\n";
     PreferencesController preferences{
         [this](const QString &name, const QJsonObject &payload, SocketClient::Callback complete) {
             if (name == "doctor") {
