@@ -67,7 +67,7 @@ jobs:
         id: backend
         working-directory: paraelio
         env:
-          GH_TOKEN: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN }}
+          GH_TOKEN: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
         run: scripts/validate-backend-commit.sh
 
   build:
@@ -113,7 +113,7 @@ jobs:
         with:
           repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
-          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN }}
+          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
           path: music-backend
           persist-credentials: false
 
@@ -183,7 +183,7 @@ jobs:
         with:
           repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
-          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN }}
+          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
           path: music-backend
           persist-credentials: false
 
