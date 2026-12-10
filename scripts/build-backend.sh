@@ -10,8 +10,8 @@ Usage: build-backend.sh [--backend DIR] [--requirements FILE]
 
 Installs the pinned backend test dependencies and builds the PyInstaller
 binary in DIR (default: .). The build output is captured in FILE (default:
-$RUNNER_TEMP/backend-build.log, or /tmp/backend-build.log) because it may
-contain private source details.
+$RUNNER_TEMP/backend-build.log, or /tmp/backend-build.log) to keep source
+paths and build diagnostics out of the workflow output.
 EOF
     exit 2
 }
@@ -60,7 +60,7 @@ if ! (
             --no-deps '.[binary,dev]' &&
         "${PYTHON:-python}" scripts/build_binary.py
 ) > "$log" 2>&1; then
-    echo "::error::Paraelio Backend build failed. Reproduce the build in the private checkout." >&2
+    echo "::error::Paraelio Backend build failed. Reproduce the build in the backend checkout." >&2
     echo "Build log: $log" >&2
     exit 1
 fi
