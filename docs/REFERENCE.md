@@ -87,13 +87,13 @@ ctest --test-dir build/tests --output-on-failure
 ## Package for Linux
 Packaging expects `dist/paraelio-backend` and `LICENSE` in the directory passed
 as `PARAELIO_BACKEND_DIR`. To build the backend from source, follow the
-[standalone build instructions](https://github.com/Paraelio/paraelio-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
-in the private `Paraelio/paraelio-backend` repository. The commands below assume
-the backend is checked out at `../paraelio-backend`. Set `PARAELIO_BACKEND_DIR` to its
+[standalone build instructions](https://github.com/Paraelio/music-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
+in the private `Paraelio/music-backend` repository. The commands below assume
+the backend is checked out at `../music-backend`. Set `PARAELIO_BACKEND_DIR` to its
 absolute path if you use a different location.
 ```sh
 cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release \
-  -DPARAELIO_BACKEND_DIR="$PWD/../paraelio-backend" -DCMAKE_INSTALL_BINDIR=bin
+  -DPARAELIO_BACKEND_DIR="$PWD/../music-backend" -DCMAKE_INSTALL_BINDIR=bin
 cmake --build build/package
 cmake --install build/package --prefix "$PWD/build/paraelio-linux"
 tar -czf build/paraelio-linux.tar.gz -C build paraelio-linux
@@ -135,9 +135,9 @@ migration from the supported legacy release; see
 Set up the `release-build` GitHub Actions environment in the Paraelio Music
 repository. Allow `main` and version tags from trusted maintainers. Add
 `PARAELIO_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
-access to `Paraelio/paraelio-backend`. Preflight verifies the canonical
-repository name, private visibility, and that the pinned commit is on `main`. Build and verification
-check out that same repository and SHA without persisting credentials. The
+access to `Paraelio/music-backend`. Preflight verifies the canonical repository
+name, private visibility, and that the pinned commit is on `main`. Build and
+verification check out that same repository and SHA without persisting credentials. The
 publishing job uses the Paraelio Music workflow token with Contents write access.
 Run **Build and release Paraelio Music** manually on `main` to build and test
 the archive as a workflow artifact. For a release, set the Paraelio Music
@@ -236,7 +236,7 @@ track to play it or a supported collection to browse it. Choose
 tracks. A failed or empty radio lookup leaves playback and the queue in place.
 These actions require a backend with the `home` and `radio` IPC commands.
 See the [changelog](../CHANGELOG.md) for user-visible changes and the
-[backend IPC reference](https://github.com/Paraelio/paraelio-backend/blob/main/API.md)
+[backend IPC reference](https://github.com/Paraelio/music-backend/blob/main/API.md)
 for the protocol used by Paraelio Music.
 
 ## Logging and diagnostics
