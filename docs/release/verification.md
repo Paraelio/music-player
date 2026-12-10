@@ -58,7 +58,9 @@ execution examples are in [`architecture.md`](architecture.md).
    covers Qt platform plugin and QML loading, backend startup and termination,
    IPC status, crash recovery and clean shutdown.
 7. Runs the backend repository's packaged-process integration tests against the
-   extracted backend and fails if any case is skipped.
+   extracted backend and fails if any case is skipped. The build job checks
+   that the backend includes translation catalogs and excludes raw backend
+   sources before uploading the package.
 
 The updater, desktop-install and backend suites run through strict runners:
 `tests/strict_unittest.py` fails when any case is skipped, and the backend
