@@ -15,7 +15,7 @@ struct KnownBrowser {
     const char *flatpakIds;
 };
 
-// Keep this table in sync with the identifiers accepted by muse-backend.
+// Keep this table in sync with the identifiers accepted by paraelio-backend.
 const KnownBrowser KnownBrowsers[] = {
     {"firefox", "Firefox", "firefox", "org.mozilla.firefox"},
     {"librewolf", "LibreWolf", "librewolf", "io.gitlab.librewolf-community"},
