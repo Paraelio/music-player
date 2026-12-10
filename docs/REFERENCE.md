@@ -1,7 +1,7 @@
 # Paraelio Music
 Paraelio Music is a Linux desktop player for YouTube Music. Browse personalized
 recommendations, search for tracks and collections, and manage the playback
-queue. Paraelio Backend (`muse-backend`) handles playback, authentication, library access, and
+queue. Paraelio Backend (`paraelio-backend`) handles playback, authentication, library access, and
 session persistence.
 The Qt Quick interface features circular artwork, a blurred backdrop,
 artwork-derived accents, and a compact control bar.
@@ -25,8 +25,11 @@ default. The extracted archive can be removed after installation.
 Use the [account dialog](#account-and-browser-discovery) for normal sign-in.
 The packaged backend also provides a CLI setup alternative:
 ```sh
-"${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
+"${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/bin/paraelio-runtime/paraelio-backend" setup
 ```
+If the installation was updated by the v1.6.10 updater, use `muse-backend` in
+that path until the next update. See [Migration and updates](MIGRATION.md).
+
 To uninstall, use **Preferences → Installation → Uninstall** in the running
 application. When the application cannot be opened, close every window and run
 the installed copy of the installer instead.
@@ -73,7 +76,7 @@ Network and the `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`,
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
-Use this build with a separately running `muse-backend` service.
+Use this build with a separately running `paraelio-backend` service.
 Build with Qt Test to check discovery against a simulated backend. These
 tests require a local Unix socket.
 ```sh
@@ -82,15 +85,15 @@ cmake --build build/tests
 ctest --test-dir build/tests --output-on-failure
 ```
 ## Package for Linux
-Packaging expects `dist/muse-backend` and `LICENSE` in the directory passed
-as `MUSE_BACKEND_DIR`. To build the backend from source, follow the
-[standalone build instructions](https://github.com/Caetanoag/muse-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
-in the private `Caetanoag/muse-backend` repository. The commands below assume
-the backend is checked out at `../muse-backend`. Set `MUSE_BACKEND_DIR` to its
+Packaging expects `dist/paraelio-backend` and `LICENSE` in the directory passed
+as `PARAELIO_BACKEND_DIR`. To build the backend from source, follow the
+[standalone build instructions](https://github.com/Paraelio/paraelio-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
+in the private `Paraelio/paraelio-backend` repository. The commands below assume
+the backend is checked out at `../paraelio-backend`. Set `PARAELIO_BACKEND_DIR` to its
 absolute path if you use a different location.
 ```sh
-cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release \\
-  -DMUSE_BACKEND_DIR="$PWD/../muse-backend" -DCMAKE_INSTALL_BINDIR=bin
+cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release \
+  -DPARAELIO_BACKEND_DIR="$PWD/../paraelio-backend" -DCMAKE_INSTALL_BINDIR=bin
 cmake --build build/package
 cmake --install build/package --prefix "$PWD/build/paraelio-linux"
 tar -czf build/paraelio-linux.tar.gz -C build paraelio-linux
@@ -111,14 +114,16 @@ tar -xzf build/paraelio-linux.tar.gz
 ## Automated releases
 The [release workflow](../.github/workflows/release.yml) builds on an Ubuntu
 24.04 x86_64 runner with Qt 6.8.3. Every build input is pinned in
-[`release.lock.json`](../release.lock.json): the Muse Backend commit, the Python
+[`release.lock.json`](../release.lock.json): the Paraelio Backend commit, the Python
 patch, Qt and `aqtinstall`, the CMake/Ninja/GCC/tar/jq versions and the runner
 image. The Python dependency closures are hash-locked in `release/` and
 installed with `pip --require-hashes`; see
 [Pinned release dependencies](release/dependencies.md) for the update process.
 The archive records both source commits and versions in
-`paraelio-linux/build-info.json`, together with the manifest and the runner and
-system package versions actually used. The target system provides Qt and
+`paraelio-linux/build-info.json` (`paraelio` and `paraelio_backend`), together
+with the manifest and the runner and system package versions actually used.
+The release archive preserves the legacy backend filename and `muse_backend`
+metadata for the v1.6.10 updater. The target system provides Qt and
 `libmpv` as described under [Package for Linux](#package-for-linux).
 The workflow runs preflight, build, isolated verification and publication as
 separate jobs. Preflight rejects an invalid ref, tag, version, changelog,
@@ -129,9 +134,11 @@ migration from the supported legacy release; see
 [Release validation and isolation](release/verification.md).
 Set up the `release-build` GitHub Actions environment in the Paraelio Music
 repository. Allow `main` and version tags from trusted maintainers. Add
-`MUSE_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
-access to `Caetanoag/muse-backend`. The publishing job uses the Paraelio Music
-workflow token with Contents write access.
+`PARAELIO_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
+access to `Paraelio/paraelio-backend`. Preflight verifies the canonical
+repository name, private visibility, and that the pinned commit is on `main`. Build and verification
+check out that same repository and SHA without persisting credentials. The
+publishing job uses the Paraelio Music workflow token with Contents write access.
 Run **Build and release Paraelio Music** manually on `main` to build and test
 the archive as a workflow artifact. For a release, set the Paraelio Music
 version in `CMakeLists.txt`, update the changelog, then push the corresponding
@@ -167,13 +174,13 @@ installer as your regular user. For a global install it calls `sudo` when
 copying to a destination that requires elevated permissions. Use `--help` to
 see the available options.
 Use `--build-dir PATH` to select another compiled package build. The build
-must have `MUSE_BACKEND_DIR` set and `CMAKE_INSTALL_BINDIR=bin`.
+must have `PARAELIO_BACKEND_DIR` set and `CMAKE_INSTALL_BINDIR=bin`.
 ```sh
 ./scripts/install.sh --local --build-dir "/path/to/package build"
 ./scripts/install.py --local --check
 ./build/install-paraelio --global --check
 ```
-Installation places `paraelio-runtime/muse-backend` and
+Installation places `paraelio-runtime/paraelio-backend` and
 `paraelio-runtime/LICENSE` next to `paraelio` in the selected bin directory.
 The installers check that both executables run with `--version` and that the
 license is readable and nonempty. Use `--check` with either destination to run
@@ -203,8 +210,8 @@ the socket is missing or refuses the first connection, Paraelio Music starts the
 bundled backend. Closing the window gives a backend started by Paraelio Music up
 to 10 seconds to shut down and save the session. An already running service
 continues running after Paraelio Music closes.
-For a development build with an empty `MUSE_BACKEND_DIR`, set up your account
-with `muse-backend setup` if needed. Start `muse-backend serve` in one terminal
+For a development build with an empty `PARAELIO_BACKEND_DIR`, set up your account
+with `paraelio-backend setup` if needed. Start `paraelio-backend serve` in one terminal
 and run `./build/paraelio` in another.
 Paraelio Music uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
 `XDG_RUNTIME_DIR` is unset, it uses
@@ -229,7 +236,7 @@ track to play it or a supported collection to browse it. Choose
 tracks. A failed or empty radio lookup leaves playback and the queue in place.
 These actions require a backend with the `home` and `radio` IPC commands.
 See the [changelog](../CHANGELOG.md) for user-visible changes and the
-[backend IPC reference](https://github.com/Caetanoag/muse-backend/blob/main/API.md)
+[backend IPC reference](https://github.com/Paraelio/paraelio-backend/blob/main/API.md)
 for the protocol used by Paraelio Music.
 
 ## Logging and diagnostics
@@ -251,5 +258,5 @@ Messages are sanitized before they are persisted or forwarded: cookies,
 authorization headers, tokens, passwords and credentials embedded in URLs are
 replaced with `[redacted]`. Review a log before sharing it and remove any
 personal information that sanitization cannot recognize.
-The standalone `muse-backend` service has its own logging configuration; this
+The standalone `paraelio-backend` service has its own logging configuration; this
 section covers the backend process managed by Paraelio Music.
