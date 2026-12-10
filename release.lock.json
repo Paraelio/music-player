@@ -3,8 +3,8 @@
   "repository": "Paraelio/music-player",
   "target": "linux-x86_64",
   "backend": {
-    "repository": "Paraelio/paraelio-backend",
-    "commit": "07e91dc09c348d5985b4f24a4f6d4510bfa6cfd4"
+    "repository": "Paraelio/music-backend",
+    "commit": "1952cdde7196001d0fa803c25cd71c68b58c68cb"
   },
   "toolchain": {
     "python": "3.12.16",
