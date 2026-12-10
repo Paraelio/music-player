@@ -24,7 +24,7 @@ paraelio_sha=$(git -C "$source_dir" rev-parse HEAD)
 backend_sha=$(git -C "$backend_dir" rev-parse HEAD)
 locked_backend_sha=$(jq -er '.backend.commit' "$source_dir/release.lock.json")
 if [[ $backend_sha != "$locked_backend_sha" ]]; then
-    echo "Muse Backend commit $backend_sha does not match release.lock.json ($locked_backend_sha)." >&2
+    echo "Paraelio Backend commit $backend_sha does not match release.lock.json ($locked_backend_sha)." >&2
     exit 1
 fi
 work_dir=$(mktemp -d)
@@ -54,13 +54,13 @@ if [[ ${PARAELIO_USE_CCACHE:-0} == 1 ]]; then
 fi
 
 cmake -S "$source_dir" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_BINDIR=bin -DMUSE_BACKEND_DIR="$backend_dir" \
+    -DCMAKE_INSTALL_BINDIR=bin -DPARAELIO_BACKEND_DIR="$backend_dir" \
     "${launcher_options[@]}"
 cmake --build "$build_dir" --parallel "$parallel"
 cmake --install "$build_dir" --prefix "$stage"
 
 app_version=$(QT_QPA_PLATFORM=offscreen "$stage/bin/paraelio" --version)
-backend_version=$("$stage/bin/paraelio-runtime/muse-backend" --version)
+backend_version=$("$stage/bin/paraelio-runtime/paraelio-backend" --version)
 cmp "$source_dir/LICENSE" "$stage/share/licenses/paraelio/LICENSE"
 cmp "$source_dir/ARTWORK.md" "$stage/share/licenses/paraelio/ARTWORK.md"
 cmp "$backend_dir/LICENSE" "$stage/bin/paraelio-runtime/LICENSE"
@@ -74,11 +74,18 @@ if [[ -n $release_tag && $release_tag != "v$version" ]]; then
     echo "Release tag $release_tag does not match Paraelio version $version." >&2
     exit 1
 fi
-if [[ ! $backend_version =~ ^muse-backend,\ version\ ([0-9][a-zA-Z0-9.!+_-]*)$ ]]; then
-    echo "Unexpected Muse Backend version output." >&2
+if [[ ! $backend_version =~ ^paraelio-backend,\ version\ ([0-9][a-zA-Z0-9.!+_-]*)$ ]]; then
+    echo "Unexpected Paraelio Backend version output." >&2
     exit 1
 fi
 backend_version=${BASH_REMATCH[1]}
+
+# The v1.6.10 updater accepts only this archive member and metadata key.
+mv -- "$stage/bin/paraelio-runtime/paraelio-backend" "$stage/bin/paraelio-runtime/muse-backend"
+if [[ $("$stage/bin/paraelio-runtime/muse-backend" --version) != "muse-backend, version $backend_version" ]]; then
+    echo "Unexpected Paraelio Backend version output under the legacy archive name." >&2
+    exit 1
+fi
 
 system_packages='{}'
 while IFS= read -r package; do
@@ -101,6 +108,7 @@ jq -n --arg app_sha "$paraelio_sha" --arg app_version "$version" \
     --arg backend_sha "$backend_sha" --arg backend_version "$backend_version" \
     --argjson release_lock "$release_lock" --argjson environment "$environment" \
     '{paraelio: {sha: $app_sha, version: $app_version},
+      paraelio_backend: {sha: $backend_sha, version: $backend_version},
       muse_backend: {sha: $backend_sha, version: $backend_version},
       release_lock: $release_lock,
       build_environment: $environment}' > "$stage/build-info.json"
@@ -108,5 +116,5 @@ jq -n --arg app_sha "$paraelio_sha" --arg app_version "$version" \
 archive="paraelio-$version-linux-x86_64.tar.gz"
 tar -czf "$output_dir/$archive" -C "$work_dir" paraelio-linux
 (cd -- "$output_dir" && sha256sum "$archive" > "$archive.sha256")
-printf 'Packaged Paraelio Music %s (%s) with Muse Backend %s (%s).\n' \
+printf 'Packaged Paraelio Music %s (%s) with Paraelio Backend %s (%s).\n' \
     "$version" "$paraelio_sha" "$backend_version" "$backend_sha"
