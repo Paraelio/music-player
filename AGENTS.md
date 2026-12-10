@@ -4,12 +4,12 @@
 
 - Paraelio is a Linux desktop client for YouTube Music: C++17, Qt 6.7+
   (release builds use Qt 6.8.3) and QML. Playback, YouTube Music
-  authentication and session persistence belong to `muse-backend`; use its
+  authentication and session persistence belong to `paraelio-backend`; use its
   documented IPC commands instead of reimplementing them.
 - `README.md` is user-facing install documentation. Build, package and run
   details are in `docs/REFERENCE.md`; test details are in `docs/TESTING.md`.
-  The backend IPC reference is at `../muse-backend/API.md` or the linked
-  `muse-backend` repository.
+  The backend IPC reference is at `../paraelio-backend/API.md` or the linked
+  `paraelio-backend` repository.
 
 ## Layout
 
@@ -29,13 +29,13 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-- A development build leaves `MUSE_BACKEND_DIR` empty: run
-  `muse-backend serve` separately, then `./build/paraelio`.
+- A development build leaves `PARAELIO_BACKEND_DIR` empty: run
+  `paraelio-backend serve` separately, then `./build/paraelio`.
 - Default socket: `$XDG_RUNTIME_DIR/muse-backend.sock`, falling back to
   `$XDG_CONFIG_HOME/muse-backend/muse-backend.sock`. `--socket PATH` selects a
   specific instance and disables automatic backend startup.
-- A package build requires `MUSE_BACKEND_DIR` pointing to a checkout containing
-  an executable `dist/muse-backend` and `LICENSE`, plus
+- A package build requires `PARAELIO_BACKEND_DIR` pointing to a checkout containing
+  an executable `dist/paraelio-backend` and `LICENSE`, plus
   `-DCMAKE_INSTALL_BINDIR=bin` (see `docs/REFERENCE.md`).
 
 ## Tests
