@@ -8,8 +8,8 @@
   documented IPC commands instead of reimplementing them.
 - `README.md` is user-facing install documentation. Build, package and run
   details are in `docs/REFERENCE.md`; test details are in `docs/TESTING.md`.
-  The backend IPC reference is at `../paraelio-backend/API.md` or the linked
-  `paraelio-backend` repository.
+  The backend IPC reference is at `../music-backend/API.md` or in the private
+  `Paraelio/music-backend` repository.
 
 ## Layout
 
