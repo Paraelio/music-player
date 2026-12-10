@@ -60,7 +60,7 @@ if ! (
             --no-deps '.[binary,dev]' &&
         "${PYTHON:-python}" scripts/build_binary.py
 ) > "$log" 2>&1; then
-    echo "::error::Muse Backend build failed. Reproduce the build in the private checkout." >&2
+    echo "::error::Paraelio Backend build failed. Reproduce the build in the private checkout." >&2
     echo "Build log: $log" >&2
     exit 1
 fi
