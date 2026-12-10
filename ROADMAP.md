@@ -114,7 +114,7 @@ Eliminate mutable and undocumented build inputs.
 {
   "schema_version": 1,
   "backend": {
-    "repository": "Paraelio/paraelio-backend",
+    "repository": "Paraelio/music-backend",
     "commit": "<immutable-commit-sha>"
   },
   "toolchain": {
