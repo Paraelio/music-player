@@ -9,6 +9,7 @@
 - Bundle Paraelio Backend under its new name. Updates from Paraelio Music
   v1.6.10 keep working and reuse existing accounts, sessions, preferences,
   listening history, and cached or downloaded audio.
+- Publish the backend source in [Paraelio/music-backend](https://github.com/Paraelio/music-backend).
 
 ## [1.6.10]
 
