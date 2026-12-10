@@ -4,7 +4,7 @@
   "target": "linux-x86_64",
   "backend": {
     "repository": "Paraelio/paraelio-backend",
-    "commit": "2c4ca40a2b4c0848d5b4ab5d302f7a06902ea6b8"
+    "commit": "07e91dc09c348d5985b4f24a4f6d4510bfa6cfd4"
   },
   "toolchain": {
     "python": "3.12.16",
