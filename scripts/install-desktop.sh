@@ -36,6 +36,7 @@ remove_files() {
         touch -- "$icon_theme"
     fi
     rm -f -- "$install_dir/bin/paraelio" \
+        "$install_dir/bin/paraelio-runtime/paraelio-backend" \
         "$install_dir/bin/paraelio-runtime/muse-backend" \
         "$install_dir/bin/paraelio-runtime/LICENSE" \
         "$install_dir/LICENSE" "$install_dir/ARTWORK.md" \
@@ -68,8 +69,11 @@ fi
 
 archive_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 runtime=$archive_dir/bin/paraelio-runtime
+backend=$runtime/paraelio-backend
+# Release archives use the filename required by the v1.6.10 updater.
+[ -e "$backend" ] || backend=$runtime/muse-backend
 license_dir=$archive_dir/share/licenses/paraelio
-[ -x "$archive_dir/bin/paraelio" ] && [ -x "$runtime/muse-backend" ] \
+[ -x "$archive_dir/bin/paraelio" ] && [ -x "$backend" ] \
     && [ -s "$license_dir/LICENSE" ] && [ -s "$license_dir/ARTWORK.md" ] \
     && [ -s "$runtime/LICENSE" ] \
     || fail 'extract the complete Paraelio Music archive before installing'
@@ -90,7 +94,7 @@ mkdir -- "$install_dir" || fail 'installation directory is occupied; uninstall P
 trap 'remove_files' 0
 trap 'exit 1' HUP INT TERM
 install -D -m 755 -- "$archive_dir/bin/paraelio" "$install_dir/bin/paraelio"
-install -D -m 755 -- "$runtime/muse-backend" "$install_dir/bin/paraelio-runtime/muse-backend"
+install -D -m 755 -- "$backend" "$install_dir/bin/paraelio-runtime/paraelio-backend"
 install -m 644 -- "$runtime/LICENSE" "$install_dir/bin/paraelio-runtime/LICENSE"
 install -m 644 -- "$license_dir/LICENSE" "$license_dir/ARTWORK.md" "$install_dir/"
 install -m 644 -- "$archive_dir/share/paraelio/paraelio.desktop" "$install_dir/paraelio.desktop"
