@@ -9,6 +9,16 @@ Use **Preferences → Check for updates**. For a manual update, use the
 verified release archive and the `--update` command described below.
 Do not uninstall a managed installation before updating.
 
+### Paraelio Backend rename
+
+When updating from v1.6.10, the existing updater can install the renamed
+backend automatically. It retains the old `muse-backend` filename for that
+installation. Clean installations, manual upgrades with `install.sh --update`,
+and later updates using the new updater install `paraelio-backend`.
+The old filename on an automatically updated installation does not require
+any action. Account, cookies, session, preferences, history, and cache stay
+in their original XDG directories; do not rename or move them.
+
 ## Paraelio 1.5.3
 
 Download the new Linux x86_64 archive and its matching checksum from
