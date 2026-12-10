@@ -16,7 +16,7 @@ USAGE = """Usage: install.py (--local | --global) [--build-dir PATH] [--check]
   --check           Verify the installed files and versions without using the build"""
 
 RUNTIME = Path("paraelio-runtime")
-BACKEND = RUNTIME / "muse-backend"
+BACKEND = RUNTIME / "paraelio-backend"
 LICENSE = RUNTIME / "LICENSE"
 
 
@@ -31,7 +31,7 @@ def validate_cache(build_dir):
                 entry, separator, value = line.rstrip(b"\n").partition(b"=")
                 key, type_separator, _ = entry.partition(b":")
                 if separator and type_separator and key in (
-                    b"CMAKE_PROJECT_NAME", b"MUSE_BACKEND_DIR", b"CMAKE_INSTALL_BINDIR"
+                    b"CMAKE_PROJECT_NAME", b"PARAELIO_BACKEND_DIR", b"CMAKE_INSTALL_BINDIR"
                 ):
                     entries[key] = value
     except OSError as error:
@@ -39,17 +39,20 @@ def validate_cache(build_dir):
 
     if (
         entries.get(b"CMAKE_PROJECT_NAME") != b"Paraelio"
-        or not entries.get(b"MUSE_BACKEND_DIR")
+        or not entries.get(b"PARAELIO_BACKEND_DIR")
         or entries.get(b"CMAKE_INSTALL_BINDIR") != b"bin"
     ):
         raise RuntimeError(
             f"validating {cache}: expected a Paraelio Music build with "
-            "MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
+            "PARAELIO_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
         )
 
 
-def validate_files(stage, directory):
-    for executable in (directory / "paraelio", directory / BACKEND):
+def validate_files(stage, directory, *, allow_legacy=False):
+    backend = directory / BACKEND
+    if allow_legacy and not os.path.lexists(backend):
+        backend = directory / RUNTIME / "muse-backend"
+    for executable in (directory / "paraelio", backend):
         if not os.path.isfile(executable) or not os.access(executable, os.X_OK):
             raise RuntimeError(f"{stage}: missing or non-executable file: {executable}")
 
@@ -58,7 +61,7 @@ def validate_files(stage, directory):
         try:
             with license_file.open("rb") as stream:
                 if stream.read(1):
-                    return
+                    return backend
         except OSError as error:
             raise RuntimeError(f"{stage}: reading license: {license_file}: {error}") from error
     raise RuntimeError(f"{stage}: missing, unreadable or empty license: {license_file}")
@@ -148,9 +151,8 @@ def main():
                 build_dir = Path(__file__).resolve().parents[1] / "build" / "package"
             install(build_dir, destination, use_global)
 
-        validate_files("validating installed files", destination)
+        backend = validate_files("validating installed files", destination, allow_legacy=check)
         launcher = destination / "paraelio"
-        backend = destination / BACKEND
         run(
             f"running {launcher} --version",
             [launcher, "--version"],
