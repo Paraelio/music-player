@@ -49,9 +49,16 @@ updater="$extracted/bin/paraelio-updater"
 [[ -x $updater ]] || fail "the packaged updater is missing"
 [[ -x $extracted/bin/paraelio ]] || fail "the packaged application is missing"
 
+# Untagged verification can run before the frontend version has been bumped.
+# In that case the old updater exercises a versioned fixture instead.
+candidate=${archives[0]}
+if [[ ${candidate##*/} == "${legacy_archive##*/}" ]]; then
+    candidate=
+fi
 run updater-tests env \
     PARAELIO_TEST_UPDATER="$updater" \
     PARAELIO_LEGACY_ARCHIVE="$legacy_archive" \
+    PARAELIO_CANDIDATE_ARCHIVE="$candidate" \
     python3 "$source_dir/tests/strict_unittest.py" \
     --start-directory "$source_dir/tests" --pattern test_update_installer.py
 
