@@ -30,10 +30,14 @@ The installer downloads and verifies the latest release. No root privileges are 
 
 Check the [runtime requirements](#runtime-requirements), then open **Paraelio Music** from your application menu.
 
+If Paraelio Music is already installed, use **Preferences → Check for updates**
+or follow [Migration and updates](docs/MIGRATION.md). The bundled Paraelio Backend
+reuses your existing sign-in, session, settings, and local data.
+
 ## Getting started
 
 ### Sign in
-1. Wait for **paraelio-backend** to start.
+1. Wait for **Paraelio Backend** to start.
 2. Open Paraelio Music and click **Account > Sign in**.
 3. Select your browser and click **Open YouTube Music**.
 4. Sign in to your YouTube Music account in the browser.
