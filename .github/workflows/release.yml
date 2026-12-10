@@ -63,11 +63,11 @@ jobs:
             --wait-seconds 600 \
             --exclude-run-id "$GITHUB_RUN_ID"
 
-      - name: Validate the pinned private Paraelio Backend commit
+      - name: Validate the pinned Paraelio Backend commit
         id: backend
         working-directory: paraelio
         env:
-          GH_TOKEN: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: scripts/validate-backend-commit.sh
 
   build:
@@ -113,7 +113,6 @@ jobs:
         with:
           repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
-          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
           path: music-backend
           persist-credentials: false
 
@@ -128,7 +127,7 @@ jobs:
           if ! python -m pytest -q \
             tests/test_integration/test_backend_process.py::test_binary_contains_translations_without_backend_sources \
             > "$RUNNER_TEMP/backend-contents.log" 2>&1; then
-            echo "::error::Backend binary contents failed validation. Reproduce the check in the private checkout."
+            echo "::error::Backend binary contents failed validation. Reproduce the check in the backend checkout."
             exit 1
           fi
 
@@ -183,7 +182,6 @@ jobs:
         with:
           repository: ${{ needs.preflight.outputs.backend_repository }}
           ref: ${{ needs.preflight.outputs.backend_commit }}
-          token: ${{ secrets.PARAELIO_BACKEND_READ_TOKEN || secrets.MUSE_BACKEND_READ_TOKEN }}
           path: music-backend
           persist-credentials: false
 
@@ -204,7 +202,7 @@ jobs:
             python -m pip install --require-hashes -r release/backend-requirements.txt
           if ! python -m pip install --no-cache-dir --no-build-isolation --no-deps ./music-backend \
             > "$RUNNER_TEMP/backend-install.log" 2>&1; then
-            echo "::error::Backend installation failed. Reproduce the install in the private checkout."
+            echo "::error::Backend installation failed. Reproduce the install in the backend checkout."
             exit 1
           fi
 
@@ -247,7 +245,7 @@ jobs:
           if ! python -m pytest -q --junitxml="$report" \
             tests/test_integration/test_backend_process.py \
             > "$RUNNER_TEMP/backend-tests.log" 2>&1; then
-            echo "::error::Packaged backend integration tests failed. Reproduce them in the private checkout."
+            echo "::error::Packaged backend integration tests failed. Reproduce them in the backend checkout."
             exit 1
           fi
           python - "$report" <<'PY'

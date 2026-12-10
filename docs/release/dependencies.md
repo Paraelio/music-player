@@ -30,13 +30,10 @@ manifest plus the actual runner image and system package versions in
 
 ## Updating the backend
 
-The private source repository is `Paraelio/music-backend`. When integrating the
-rename, merge the backend change and verify the commit on that repository's
-`main`. If the merge rewrites the SHA, update `backend.commit` before integrating
-the frontend. Configure
-`PARAELIO_BACKEND_READ_TOKEN` in the `release-build` environment with Contents
-read permission for that repository. Confirm preflight can access the pinned
-commit before tagging a release.
+The public source repository is `Paraelio/music-backend`. Merge backend changes
+and verify the commit is on that repository's `main`. If the merge rewrites the
+SHA, update `backend.commit` before integrating the frontend. Confirm preflight
+can access the pinned commit before tagging a release.
 
 1. Select a commit that is on the backend `main` branch and whose own tests
    pass. Record the full 40-character SHA.
@@ -113,14 +110,14 @@ validation and `pip --require-hashes`.
    installed, and the build manifest records the versions actually used.
    `binutils` is required because PyInstaller needs `objdump` and package
    verification uses `readelf`. `ccache` is the frontend compiler cache; it
-   never sees the private backend build.
+   never sees the backend build.
 
 ## Build caches
 
 The release workflow caches the Qt SDK, pip downloads, the downloaded Ubuntu
 package archives and frontend compiler objects using keys derived from public
 release inputs. Cache misses fall back to the normal install, and no cache
-contains private backend sources or build products. The key inputs,
+contains backend sources or build products. The key inputs,
 invalidation rules, compiler-cache settings and measurement method are
 documented in [`performance.md`](performance.md).
 

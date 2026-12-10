@@ -4,7 +4,7 @@
   "target": "linux-x86_64",
   "backend": {
     "repository": "Paraelio/music-backend",
-    "commit": "1952cdde7196001d0fa803c25cd71c68b58c68cb"
+    "commit": "ad498719aadd9972c32dc244025c0a06745c1b78"
   },
   "toolchain": {
     "python": "3.12.16",

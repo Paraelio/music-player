@@ -34,7 +34,7 @@ outside GitHub Actions:
 | `scripts/check-qt-xcb.sh` | Reject an XCB plugin with missing runtime dependencies. |
 | `scripts/configure-ccache.sh` | Configure the compiler cache and probe it. |
 | `scripts/report-ccache.sh` | Print statistics and add them to the step summary. |
-| `scripts/build-backend.sh` | Build the private backend binary with its log kept out of the workflow output. |
+| `scripts/build-backend.sh` | Build the backend binary with its log kept out of the workflow output. |
 | `scripts/verify-remote-tag.sh` | Reject a tag that moved after the build. |
 | `scripts/package-release.sh` | Build the frontend, create `build-info.json`, the archive and its checksum. |
 | `scripts/verify-release.sh` | Verify the packaged archive and runtime. |
@@ -110,7 +110,7 @@ scripts/configure-qt.sh --mode build --root /tmp/qt
 scripts/verify-remote-tag.sh --repository owner/repo --tag v1.6.4 --sha "$(git rev-parse HEAD)"
 ```
 
-Commands that need `sudo`, the private backend or GitHub credentials fail with
+Commands that need `sudo`, a backend checkout or GitHub credentials fail with
 an explicit message when those inputs are absent. `tests/test_release_scripts.py`
 runs every script with temporary repositories and fake command-line tools, and
 the release job runs the full Python suite before building.
