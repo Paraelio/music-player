@@ -1,4 +1,5 @@
 #include "UpdatePackage.h"
+#include "UpdateInstall.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -16,10 +17,13 @@
 #include <memory>
 
 namespace {
+// Keep the published archive layout readable by the v1.6.10 updater.
+const QString ArchiveBackend = QStringLiteral("bin/") + LegacyBackendPath;
+const QString InstalledBackend = QStringLiteral("bin/") + BackendPath;
 const QMap<QString, QString> BundleFiles{
     {"bin/paraelio", "bin/paraelio"},
     {"bin/paraelio-updater", "bin/paraelio-updater"},
-    {"bin/paraelio-runtime/muse-backend", "bin/paraelio-runtime/muse-backend"},
+    {ArchiveBackend, InstalledBackend},
     {"bin/paraelio-runtime/LICENSE", "bin/paraelio-runtime/LICENSE"},
     {"share/licenses/paraelio/LICENSE", "LICENSE"},
     {"share/licenses/paraelio/ARTWORK.md", "ARTWORK.md"},
@@ -37,7 +41,7 @@ const QSet<QString> BundleDirectories{
 bool executable(const QString &path)
 {
     return path == "install.sh" || path == "bin/paraelio" || path == "bin/paraelio-updater"
-        || path == "bin/paraelio-runtime/muse-backend";
+        || path == ArchiveBackend;
 }
 
 bool validBuildInfo(const QString &path, const QString &version)
@@ -47,7 +51,7 @@ bool validBuildInfo(const QString &path, const QString &version)
         return false;
     const auto data = QJsonDocument::fromJson(file.readAll()).object();
     const auto frontend = data.value("paraelio").toObject();
-    const auto backend = data.value("muse_backend").toObject();
+    const auto backend = data.value("paraelio_backend").toObject();
     static const QRegularExpression sha("^[0-9a-f]{40}$");
     return frontend.value("version").toString() == version
         && !backend.value("version").toString().isEmpty()
@@ -163,7 +167,8 @@ QString stageDesktopBundle(const QString &source, const QString &destination, co
     if (!validBuildInfo(source + "/build-info.json", version) || !QDir().mkdir(destination))
         return "Cannot stage this release package.";
     for (auto it = BundleFiles.cbegin(); it != BundleFiles.cend(); ++it) {
-        const QFileInfo input(source + "/" + it.key());
+        const QFileInfo input(it.key() == ArchiveBackend
+            ? bundledBackendPath(source + "/bin") : source + "/" + it.key());
         const auto output = destination + "/" + it.value();
         if (!input.isFile() || input.isSymLink() || input.size() <= 0
             || !QDir().mkpath(QFileInfo(output).absolutePath()) || !QFile::copy(input.filePath(), output))
