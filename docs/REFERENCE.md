@@ -88,7 +88,7 @@ ctest --test-dir build/tests --output-on-failure
 Packaging expects `dist/paraelio-backend` and `LICENSE` in the directory passed
 as `PARAELIO_BACKEND_DIR`. To build the backend from source, follow the
 [standalone build instructions](https://github.com/Paraelio/music-backend/blob/main/DEVELOPMENT.md#development-validation-and-packaging)
-in the private `Paraelio/music-backend` repository. The commands below assume
+in the public `Paraelio/music-backend` repository. The commands below assume
 the backend is checked out at `../music-backend`. Set `PARAELIO_BACKEND_DIR` to its
 absolute path if you use a different location.
 ```sh
@@ -133,14 +133,12 @@ resolution, Qt/QML startup, backend IPC, installation, updater recovery and
 migration from the supported legacy release; see
 [Release validation and isolation](release/verification.md).
 Set up the `release-build` GitHub Actions environment in the Paraelio Music
-repository. Allow `main` and version tags from trusted maintainers. Add
-`PARAELIO_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
-access to `Paraelio/music-backend`. If the secret is unset, the workflow
-uses the existing `MUSE_BACKEND_READ_TOKEN` during the transition. Preflight
-verifies the canonical repository name, private visibility, and that the
-pinned commit is on `main`. Build and verification check out the same repository
-and SHA without persisting credentials. The publishing job uses the Paraelio
-Music workflow token with Contents write access.
+repository. Allow `main` and version tags from trusted maintainers. Preflight
+uses the workflow's read-only token to verify the canonical backend repository
+name, public visibility, and that the pinned commit is on `main`. Build and
+verification check out the same public repository and SHA without persisting
+credentials. The publishing job uses the Paraelio Music workflow token with
+Contents write access.
 Run **Build and release Paraelio Music** manually on `main` to build and test
 the archive as a workflow artifact. For a release, set the Paraelio Music
 version in `CMakeLists.txt`, update the changelog, then push the corresponding
