@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Paraelio VERSION 1.6.10 LANGUAGES CXX)
+project(Paraelio VERSION 1.6.11 LANGUAGES CXX)
 
 set(PARAELIO_BACKEND_DIR "" CACHE PATH "Paraelio Backend checkout with a built dist/paraelio-backend")
 
