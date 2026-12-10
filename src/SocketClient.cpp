@@ -139,6 +139,7 @@ void SocketClient::request(const QString &command, const QJsonObject &args,
 
 QString SocketClient::defaultPath()
 {
+    // The IPC address is shared by both backend names.
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (!runtime.isEmpty())
         return QDir(runtime).filePath("muse-backend.sock");
