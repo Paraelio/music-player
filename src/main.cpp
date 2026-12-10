@@ -71,9 +71,9 @@ int main(int argc, char *argv[])
         QGuiApplication::setFont(QFont("Noto Sans"));
     QQuickStyle::setStyle("Basic");
     QString backendPath;
-#ifdef PARAELIO_BACKEND_PATH
+#ifdef PARAELIO_BUNDLED_BACKEND
     if (!parser.isSet(socketOption))
-        backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(PARAELIO_BACKEND_PATH));
+        backendPath = bundledBackendPath(app.applicationDirPath());
 #endif
     const bool probing = parser.isSet(probeOption);
     Logging::write(probing ? Logging::Level::Debug : Logging::Level::Info,
