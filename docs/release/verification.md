@@ -52,9 +52,9 @@ execution examples are in [`architecture.md`](architecture.md).
    point inside the build workspace.
 5. Runs `paraelio --version` and the bundled backend `--version` without
    `CMAKE_PREFIX_PATH`.
-6. Runs the packaged updater suite with the distributed updater binary against
-   a published legacy archive, the desktop installation and uninstallation
-   suite, and `tests/smoke_release.py` under Xvfb and D-Bus. The smoke test
+6. Runs the packaged updater suite, including an in-place upgrade using the
+   updater from the published legacy archive, the desktop installation and
+   uninstallation suite, and `tests/smoke_release.py` under Xvfb and D-Bus. The smoke test
    covers Qt platform plugin and QML loading, backend startup and termination,
    IPC status, crash recovery and clean shutdown.
 7. Runs the backend repository's packaged-process integration tests against the
@@ -67,18 +67,19 @@ pytest result is parsed to reject skipped cases.
 ## Legacy release input
 
 `verification.legacy_version` in `release.lock.json` selects the published
-release used for migration coverage (currently `1.5.3`). The verification job
-downloads that release's archive and passes it to the updater suite. Update the
-field when a newer historical release replaces the current migration baseline,
-and keep the selected release available.
+release used for migration coverage (currently `1.6.10`). The verification job
+downloads and verifies that release's archive and passes it to the updater suite. The suite
+upgrades it to the candidate package; an untagged build with the same version
+uses a newer-version fixture for this check. Keep the selected release
+available. The manual recovery path from 1.5.3 is also covered with a fixture.
 
 ## Diagnostics
 
 The verification job writes one log per check under
 `$RUNNER_TEMP/verification-logs`. On failure it prints the last 80 lines of the
 failing log and uploads the directory as the `release-verification-logs`
-workflow artifact for seven days. Logs contain package and test output only;
-they do not include credentials or backend source file contents.
+workflow artifact for seven days. The private backend's test logs and XML
+report are kept separate on the runner and are not uploaded.
 
 ## Current environments
 
