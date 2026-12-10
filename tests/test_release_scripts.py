@@ -56,7 +56,7 @@ class ReleaseScriptTest(unittest.TestCase):
     def write_manifest(self, **overrides):
         manifest = {
             "backend": {
-                "repository": "owner/paraelio-backend",
+                "repository": "owner/music-backend",
                 "commit": "1" * 40,
             },
             "toolchain": {"qt": "6.8.3"},
@@ -164,10 +164,10 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
             "gh",
             """\
             case $2 in
-                repos/owner/paraelio-backend)
-                    printf 'owner/paraelio-backend\\t%s\\n' "${FAKE_GH_VISIBILITY:-private}"
+                repos/owner/music-backend)
+                    printf 'owner/music-backend\\t%s\\n' "${FAKE_GH_VISIBILITY:-private}"
                     ;;
-                repos/owner/paraelio-backend/compare/*...main?per_page=1)
+                repos/owner/music-backend/compare/*...main?per_page=1)
                     printf '%s\\n' "${FAKE_GH_SHA}"
                     ;;
                 *) exit 2 ;;
@@ -184,7 +184,7 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
             env={"FAKE_GH_SHA": "1" * 40},
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(output.read_text(), f"repository=owner/paraelio-backend\ncommit={'1' * 40}\n")
+        self.assertEqual(output.read_text(), f"repository=owner/music-backend\ncommit={'1' * 40}\n")
 
     def test_rejects_a_public_backend_repository(self):
         result = self.run_script(
@@ -202,11 +202,11 @@ class ValidateBackendCommitTest(ReleaseScriptTest):
             env={"FAKE_GH_SHA": "2" * 40},
         )
         self.assertEqual(result.returncode, 1)
-        self.assertIn("is not on owner/paraelio-backend main", result.stderr)
+        self.assertIn("is not on owner/music-backend main", result.stderr)
 
     def test_rejects_an_invalid_commit(self):
         manifest = self.write_manifest(
-            backend={"repository": "owner/paraelio-backend", "commit": "main"}
+            backend={"repository": "owner/music-backend", "commit": "main"}
         )
         result = self.run_script(
             "validate-backend-commit.sh", "--manifest", manifest
@@ -469,7 +469,7 @@ class ReportCcacheTest(ReleaseScriptTest):
 class BuildBackendTest(ReleaseScriptTest):
     def setUp(self):
         super().setUp()
-        self.backend = self.root / "paraelio-backend"
+        self.backend = self.root / "music-backend"
         self.backend.mkdir()
         self.requirements = self.root / "backend-requirements.txt"
         self.requirements.write_text("pytest==9.2.0\n")
