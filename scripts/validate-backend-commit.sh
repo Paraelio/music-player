@@ -6,11 +6,11 @@ usage() {
 Usage: validate-backend-commit.sh [--manifest FILE] [--output FILE]
 
 Reads backend.repository and backend.commit from FILE (default:
-release.lock.json) and confirms through the GitHub API that the commit exists.
+release.lock.json) and verifies the pinned commit is on the private repository's main.
 Requires an authenticated gh CLI.
 
-Writes commit=SHA to FILE when --output is given, to GITHUB_OUTPUT when set, or
-to stdout otherwise.
+Writes repository=OWNER/REPO and commit=SHA to FILE when --output is given,
+to GITHUB_OUTPUT when set, or to stdout otherwise.
 EOF
     exit 2
 }
@@ -47,15 +47,19 @@ if [[ ! $commit =~ ^[0-9a-f]{40}$ ]]; then
     exit 1
 fi
 
-actual=$(gh api "repos/$repository/commits/$commit" --jq .sha)
-if [[ $actual != "$commit" ]]; then
-    echo "::error::Muse Backend commit $commit is not available in $repository." >&2
+identity=$(gh api "repos/$repository" --jq '[.full_name, .visibility] | @tsv')
+if [[ $identity != "$repository"$'\tprivate' ]]; then
+    echo "::error::Expected the private Paraelio Backend repository at $repository." >&2
     exit 1
 fi
 
-result="commit=$commit"
-if [[ -n $output ]]; then
-    printf '%s\n' "$result" >> "$output"
-else
-    printf '%s\n' "$result"
+merge_base=$(gh api "repos/$repository/compare/$commit...main?per_page=1" --jq .merge_base_commit.sha)
+if [[ $merge_base != "$commit" ]]; then
+    echo "::error::Paraelio Backend commit $commit is not on $repository main." >&2
+    exit 1
 fi
+
+if [[ -n $output ]]; then
+    exec >> "$output"
+fi
+printf 'repository=%s\ncommit=%s\n' "$repository" "$commit"
