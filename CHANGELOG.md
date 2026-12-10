@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Bundle Paraelio Backend under its new name. Updates from Paraelio Music
+  v1.6.10 keep working and reuse existing accounts, sessions, preferences,
+  listening history, and cached or downloaded audio.
+
 ## [1.6.10]
 
 This release removes the offline audio downloads feature from the frontend.
