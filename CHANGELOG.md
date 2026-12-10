@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.11]
+
 ### Changed
 
 - Bundle Paraelio Backend under its new name. Updates from Paraelio Music
