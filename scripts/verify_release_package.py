@@ -142,12 +142,14 @@ def validate_build_info(root: Path, version: str) -> dict:
     require(isinstance(application.get("sha"), str) and SHA_RE.fullmatch(application["sha"]),
             "build-info.json has no valid paraelio.sha")
 
-    backend = info.get("muse_backend")
-    require(isinstance(backend, dict), "build-info.json has no muse_backend object")
+    backend = info.get("paraelio_backend")
+    require(isinstance(backend, dict), "build-info.json has no paraelio_backend object")
     require(isinstance(backend.get("sha"), str) and SHA_RE.fullmatch(backend["sha"]),
-            "build-info.json has no valid muse_backend.sha")
+            "build-info.json has no valid paraelio_backend.sha")
     require(isinstance(backend.get("version"), str) and backend["version"],
-            "build-info.json has no muse_backend.version")
+            "build-info.json has no paraelio_backend.version")
+    require(info.get("muse_backend") == backend,
+            "build-info.json has incompatible legacy backend metadata")
 
     manifest = info.get("release_lock")
     require(isinstance(manifest, dict), "build-info.json has no release_lock object")
@@ -310,9 +312,9 @@ def verify(args: argparse.Namespace) -> None:
     run_version(root / "bin/paraelio", rf"Paraelio {re.escape(version)}")
     run_version(
         root / "bin/paraelio-runtime/muse-backend",
-        r"muse-backend, version [0-9][0-9A-Za-z.!+_-]*",
+        f"muse-backend, version {re.escape(info['paraelio_backend']['version'])}",
     )
-    backend = info["muse_backend"]["sha"]
+    backend = info["paraelio_backend"]["sha"]
     print(f"Release package verified: Paraelio {version}, backend {backend}.")
 
 
