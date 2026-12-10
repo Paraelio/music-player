@@ -135,10 +135,12 @@ migration from the supported legacy release; see
 Set up the `release-build` GitHub Actions environment in the Paraelio Music
 repository. Allow `main` and version tags from trusted maintainers. Add
 `PARAELIO_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
-access to `Paraelio/music-backend`. Preflight verifies the canonical repository
-name, private visibility, and that the pinned commit is on `main`. Build and
-verification check out that same repository and SHA without persisting credentials. The
-publishing job uses the Paraelio Music workflow token with Contents write access.
+access to `Paraelio/music-backend`. If the secret is unset, the workflow
+uses the existing `MUSE_BACKEND_READ_TOKEN` during the transition. Preflight
+verifies the canonical repository name, private visibility, and that the
+pinned commit is on `main`. Build and verification check out the same repository
+and SHA without persisting credentials. The publishing job uses the Paraelio
+Music workflow token with Contents write access.
 Run **Build and release Paraelio Music** manually on `main` to build and test
 the archive as a workflow artifact. For a release, set the Paraelio Music
 version in `CMakeLists.txt`, update the changelog, then push the corresponding
