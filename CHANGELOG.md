@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.6.8]
+
+This hotfix addresses YouTube Music playback failures caused by HTTP 403 errors during audio streaming.
+
+### Fixed
+
+- Update the Muse Backend stream extraction dependencies.
+- Include yt-dlp's JavaScript challenge-solving dependencies (EJS) in the packaged backend.
+- Improve compatibility with YouTube's current streaming infrastructure.
+
 ## [1.6.7]
 
 This release fixes Paraelio Music crashing or hanging on exit while writing diagnostics. It supersedes 1.6.5 and 1.6.6, which were tagged but never published because the release verification smoke test failed.
