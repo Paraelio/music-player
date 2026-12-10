@@ -114,7 +114,7 @@ Eliminate mutable and undocumented build inputs.
 {
   "schema_version": 1,
   "backend": {
-    "repository": "Caetanoag/muse-backend",
+    "repository": "Paraelio/paraelio-backend",
     "commit": "<immutable-commit-sha>"
   },
   "toolchain": {
