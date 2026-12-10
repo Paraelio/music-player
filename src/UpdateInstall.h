@@ -2,6 +2,10 @@
 
 #include <QString>
 
+inline constexpr auto BackendPath = "paraelio-runtime/paraelio-backend";
+inline constexpr auto LegacyBackendPath = "paraelio-runtime/muse-backend";
+
+QString bundledBackendPath(const QString &binDirectory);
 QString updateInstallationRoot();
 bool isManagedExecutable(const QString &executable, const QString &root);
 bool isManagedInstallation(const QString &root);
