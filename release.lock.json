@@ -3,8 +3,8 @@
   "repository": "Paraelio/music-player",
   "target": "linux-x86_64",
   "backend": {
-    "repository": "Caetanoag/muse-backend",
-    "commit": "3c364fdfa853c21706df557e1c4a6941e1fb46b4"
+    "repository": "Paraelio/paraelio-backend",
+    "commit": "2c4ca40a2b4c0848d5b4ab5d302f7a06902ea6b8"
   },
   "toolchain": {
     "python": "3.12.16",
@@ -26,7 +26,7 @@
     "backend": "release/backend-requirements.txt"
   },
   "verification": {
-    "legacy_version": "1.5.3"
+    "legacy_version": "1.6.10"
   },
   "system_packages": [
     "binutils",
