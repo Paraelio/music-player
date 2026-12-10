@@ -14,10 +14,10 @@ the workspace that produced it.
 | `verify` | `ubuntu-24.04`, `release-build` environment | Download the archive onto a clean runner and validate its contents, runtime dependencies, installation, updater behavior and IPC. |
 | `publish` | `ubuntu-24.04`, `contents: write` | Re-check the remote tag and publish the verified artifact. |
 
-`preflight`, `build` and `verify` share the `release-build` environment
-because they need the private backend token. `verify` is a separate job on a
-fresh runner and does not inherit the build workspace, Qt CMake variables or
-compiler cache.
+`preflight`, `build` and `verify` run in the `release-build` environment and
+can access the public backend with the workflow's read-only token. `verify`
+uses a fresh runner and does not inherit the build workspace, Qt CMake
+variables or compiler cache.
 
 The workflow steps are implemented by scripts under `scripts/`, so each stage
 can run outside GitHub Actions. Job boundaries, script ownership and local
@@ -35,8 +35,8 @@ execution examples are in [`architecture.md`](architecture.md).
   checks are waited on for up to ten minutes. The check runs of the current
   workflow run are ignored. When the repository reports no checks, the step
   succeeds with an explicit message.
-- `Validate the pinned Muse Backend commit` confirms through the GitHub API
-  that the backend commit exists before it is used.
+- `Validate the pinned Paraelio Backend commit` confirms through the GitHub API
+  that the canonical repository is public and the pinned revision is on `main`.
 
 ## Package verification
 
@@ -80,7 +80,7 @@ available. The manual recovery path from 1.5.3 is also covered with a fixture.
 The verification job writes one log per check under
 `$RUNNER_TEMP/verification-logs`. On failure it prints the last 80 lines of the
 failing log and uploads the directory as the `release-verification-logs`
-workflow artifact for seven days. The private backend's test logs and XML
+workflow artifact for seven days. The backend's test logs and XML
 report are kept separate on the runner and are not uploaded.
 
 ## Current environments
