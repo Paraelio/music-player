@@ -10,7 +10,7 @@ the workspace that produced it.
 | Stage | Runner | Purpose |
 | --- | --- | --- |
 | `preflight` | `ubuntu-24.04`, `release-build` environment | Validate the ref, tag, application version, changelog, pinned inputs and commit checks before any system package or compiler runs. |
-| `build` | `ubuntu-24.04`, `release-build` environment | Install pinned inputs, build the backend, package the archive and upload it. |
+| `build` | `ubuntu-24.04`, `release-build` environment | Install pinned inputs, run the complete Qt test suite, build the backend, package the archive and upload it. |
 | `verify` | `ubuntu-24.04`, `release-build` environment | Download the archive onto a clean runner and validate its contents, runtime dependencies, installation, updater behavior and IPC. |
 | `publish` | `ubuntu-24.04`, `contents: write` | Re-check the remote tag and publish the verified artifact. |
 
@@ -18,6 +18,10 @@ the workspace that produced it.
 can access the public backend with the workflow's read-only token. `verify`
 uses a fresh runner and does not inherit the build workspace, Qt CMake
 variables or compiler cache.
+
+The build job runs `scripts/test-qt.sh` against the pinned Qt SDK before it
+builds the backend or package. Any CTest failure, undiscovered test or disabled
+test fails the job and prevents the verification and publication stages.
 
 The workflow steps are implemented by scripts under `scripts/`, so each stage
 can run outside GitHub Actions. Job boundaries, script ownership and local

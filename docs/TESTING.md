@@ -49,8 +49,19 @@ See the packaged validation section below.
 
 ## C++ and Qt tests
 
-Configure a separate debug build to avoid changing your normal development
-or release build:
+Run the complete suite through the same script used by the release workflow:
+
+```sh
+scripts/test-qt.sh
+```
+
+The script configures a separate Ninja Debug build in `build/tests` with
+`BUILD_TESTING=ON`, builds every target and runs all registered CTest cases. It
+fails when no test is discovered, when a registered test is disabled, or when
+any test fails. Pass `--build-dir DIR` or `--parallel JOBS` to override the
+defaults.
+
+To configure and run the build manually:
 
 ```sh
 cmake -S . -B build/tests -G Ninja \
@@ -62,6 +73,13 @@ ctest --test-dir build/tests --output-on-failure
 Increase the parallel job count if your machine has sufficient memory.
 CTest configures the offscreen Qt platform and software rendering where
 needed. Do not use the same build directory with another CMake generator.
+
+The release workflow runs `scripts/test-qt.sh` in the build job with the pinned
+Qt 6.8.3 SDK and release system dependencies before it builds the backend and
+package. A failing CTest case fails that job, so the verification and
+publication jobs do not run. GUI tests stay headless through the
+`QT_QPA_PLATFORM=offscreen` and `QT_QUICK_BACKEND=software` test properties in
+`CMakeLists.txt`.
 
 List registered tests:
 
@@ -90,10 +108,12 @@ The CMake configuration registers these suites:
 | `runtime_recovery` | Backend runtime recovery |
 | `account` | YouTube Music account handling |
 | `main_header` | Main window header layout and controls |
+| `browser_catalog` | Browsing catalog parsing |
 | `playlist` | Playlist management |
 | `preferences` | Playback preferences |
 | `lyrics` | Lyrics |
 | `updaters` | Update discovery and download |
+| `logging` | Diagnostic logging |
 | `appearance` | Appearance settings |
 
 For detailed output, add `-V` to CTest. If a test fails, correct the
@@ -133,7 +153,7 @@ uploaded as the `release-verification-logs` artifact.
   toolchain changed.
 - [ ] `verification.legacy_version` still names an available published release.
 - [ ] Shell syntax and all applicable Python tests pass.
-- [ ] The complete CTest suite passes.
+- [ ] The complete CTest suite passes through `scripts/test-qt.sh`.
 - [ ] Package build, checksum, isolated runtime verification and bundled
   backend integration checks pass without skipped mandatory tests.
 - [ ] For updater changes, verify update discovery, download, cancellation
