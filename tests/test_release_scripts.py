@@ -401,6 +401,93 @@ class CheckQtXcbTest(ReleaseScriptTest):
         self.assertIn("was not found", result.stderr)
 
 
+class TestQtTest(ReleaseScriptTest):
+    def setUp(self):
+        super().setUp()
+        self.log = self.root / "calls.log"
+        self.tests_json = self.root / "tests.json"
+        self.write_executable(
+            "cmake",
+            """\
+            printf 'cmake %s\\n' "$*" >> "$FAKE_CALL_LOG"
+            """,
+        )
+        self.write_executable(
+            "ctest",
+            """\
+            printf 'ctest %s\\n' "$*" >> "$FAKE_CALL_LOG"
+            for argument in "$@"; do
+                if [[ $argument == --show-only=json-v1 ]]; then
+                    cat "$FAKE_CTEST_JSON"
+                    exit 0
+                fi
+            done
+            exit "${FAKE_CTEST_EXIT:-0}"
+            """,
+        )
+        self.write_tests([])
+
+    def write_tests(self, tests):
+        import json
+
+        self.tests_json.write_text(json.dumps({"tests": tests}))
+
+    def run_test_qt(self, *arguments, env=None):
+        return self.run_script(
+            "test-qt.sh",
+            *arguments,
+            env={
+                "FAKE_CALL_LOG": str(self.log),
+                "FAKE_CTEST_JSON": str(self.tests_json),
+                **(env or {}),
+            },
+        )
+
+    def test_configures_builds_and_runs_every_registered_test(self):
+        self.write_tests([{"name": "one"}, {"name": "two"}])
+        build = self.root / "build"
+        result = self.run_test_qt(
+            "--build-dir", build,
+            "--parallel", "3",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.log.read_text().splitlines()
+        self.assertIn(
+            f"cmake -S {ROOT} -B {build} -G Ninja "
+            "-DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug",
+            calls,
+        )
+        self.assertIn(f"cmake --build {build} --parallel 3", calls)
+        self.assertIn(
+            f"ctest --test-dir {build} --output-on-failure --no-tests=error",
+            calls,
+        )
+        self.assertIn("Running 2 registered CTest cases.", result.stdout)
+
+    def test_rejects_an_empty_test_suite(self):
+        result = self.run_test_qt("--build-dir", self.root / "build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("No CTest tests were discovered", result.stderr)
+
+    def test_rejects_disabled_tests(self):
+        self.write_tests([
+            {"name": "one"},
+            {"name": "two", "properties": [{"name": "DISABLED", "value": True}]},
+        ])
+        result = self.run_test_qt("--build-dir", self.root / "build")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Disabled CTest tests are not allowed", result.stderr)
+        self.assertIn("two", result.stderr)
+
+    def test_propagates_a_test_failure(self):
+        self.write_tests([{"name": "one"}])
+        result = self.run_test_qt(
+            "--build-dir", self.root / "build",
+            env={"FAKE_CTEST_EXIT": "1"},
+        )
+        self.assertEqual(result.returncode, 1)
+
+
 class ConfigureCcacheTest(ReleaseScriptTest):
     def setUp(self):
         super().setUp()
