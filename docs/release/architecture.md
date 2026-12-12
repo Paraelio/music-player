@@ -9,7 +9,7 @@ verification communicate through an artifact, never through a shared workspace.
 | Job | Permissions | Responsibility |
 | --- | --- | --- |
 | `preflight` | `contents: read`, `checks: read`, `statuses: read` | Validate the ref, tag, version, changelog, pinned inputs, commit checks and backend commit before any package or compiler runs. |
-| `build` | `contents: read` | Install pinned inputs, build the backend, package the archive and upload it. |
+| `build` | `contents: read` | Install pinned inputs, run the complete Qt test suite, build the backend, package the archive and upload it. |
 | `verify` | `contents: read` | Download the archive on a clean runner and validate contents, runtime dependencies, installation, updater behavior and IPC. |
 | `publish` | `contents: write` | Re-check the remote tag and publish the verified artifact. It runs only for version tags. |
 
@@ -32,6 +32,7 @@ outside GitHub Actions:
 | `scripts/install-qt.sh` | Install the pinned Qt version with `aqt`. |
 | `scripts/configure-qt.sh` | Validate the Qt tree and export the build or runtime environment. |
 | `scripts/check-qt-xcb.sh` | Reject an XCB plugin with missing runtime dependencies. |
+| `scripts/test-qt.sh` | Configure, build and run the complete CTest suite, rejecting missing or disabled tests. |
 | `scripts/configure-ccache.sh` | Configure the compiler cache and probe it. |
 | `scripts/report-ccache.sh` | Print statistics and add them to the step summary. |
 | `scripts/build-backend.sh` | Build the backend binary with its log kept out of the workflow output. |
@@ -90,7 +91,7 @@ push tag or manual dispatch
         preflight
            |
            v
-    build and package  -- artifact -->  isolated verification
+  Qt tests and package  -- artifact -->  isolated verification
            |                                   |
            +----------------+------------------+
                             |
@@ -107,6 +108,7 @@ example:
 scripts/validate_release_inputs.py
 scripts/install-release-dependencies.sh --archives /tmp/apt-archives
 scripts/configure-qt.sh --mode build --root /tmp/qt
+scripts/test-qt.sh --build-dir build/tests --parallel 2
 scripts/verify-remote-tag.sh --repository owner/repo --tag v1.6.4 --sha "$(git rev-parse HEAD)"
 ```
 
