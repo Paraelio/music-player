@@ -108,6 +108,9 @@ jobs:
       - name: Check Qt XCB runtime dependencies
         run: scripts/check-qt-xcb.sh
 
+      - name: Run the complete Qt test suite
+        run: scripts/test-qt.sh
+
       - name: Check out the pinned Paraelio Backend commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
